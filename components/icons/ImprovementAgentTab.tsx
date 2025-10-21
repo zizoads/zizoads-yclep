@@ -1,7 +1,7 @@
 import React from 'react';
-import type { Product } from '../types';
-import SparklesIcon from './icons/SparklesIcon';
-import ArrowPathIcon from './icons/ArrowPathIcon';
+import type { Product } from '../../types';
+import SparklesIcon from './SparklesIcon';
+import ArrowPathIcon from './ArrowPathIcon';
 
 interface ImprovementAgentTabProps {
     product: Product;

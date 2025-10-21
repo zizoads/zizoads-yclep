@@ -1,40 +1,27 @@
+
 import React, { useState, useEffect } from 'react';
 import Dashboard from './components/Dashboard';
-import PublicSite from './components/icons/PublicSite';
+import PublicSite from './components/PublicSite';
 import AdminLogin from './components/AdminLogin';
 import { NotificationProvider } from './contexts/NotificationContext';
-import Notification from './components/Notification';
+import Notification from './components/icons/Notification';
 import ErrorBoundary from './components/ErrorBoundary';
-import type { Product } from './types';
+import type { Product, Article } from './types';
 import { ProductAnalysisStatus } from './types';
-import { getMockAnalysisResult } from './utils/mockData';
-
+import ProductReviewPage from './components/ProductReviewPage';
 
 const App: React.FC = () => {
   const [route, setRoute] = useState(window.location.hash || '#/site');
-  const [isAdmin, setIsAdmin] = useState(true); // Always show admin for testing
+  const [isAdmin, setIsAdmin] = useState(() => sessionStorage.getItem('isAdmin') === 'true');
   
-  // A mock product list. In a real app, this would be fetched from a backend.
   const [products, setProducts] = useState<Product[]>(() => {
     const savedProducts = localStorage.getItem('products');
-    return savedProducts ? JSON.parse(savedProducts) : [
-      // Some initial data for demonstration
-      {
-        id: "prod_1",
-        name: "QuantumLeap Pro Laptop",
-        url: "https://example.com/quantumleap-pro",
-        status: ProductAnalysisStatus.PUBLISHED,
-        category: 'Electronics',
-        isEnhanced: true,
-      },
-      {
-        id: "prod_2",
-        name: "EcoFlow Smart Water Bottle",
-        url: "https://example.com/ecoflow-bottle",
-        status: ProductAnalysisStatus.COMPLETED,
-        category: 'Gadgets',
-      }
-    ].map(p => ({ ...p, analysisResult: getMockAnalysisResult(p.name, p.url) })); // Add mock data to all
+    return savedProducts ? JSON.parse(savedProducts) : [];
+  });
+
+  const [articles, setArticles] = useState<Article[]>(() => {
+    const savedArticles = localStorage.getItem('articles');
+    return savedArticles ? JSON.parse(savedArticles) : [];
   });
   
   // Persist products to localStorage
@@ -42,35 +29,56 @@ const App: React.FC = () => {
     localStorage.setItem('products', JSON.stringify(products));
   }, [products]);
 
+  // Persist articles to localStorage
+  useEffect(() => {
+    localStorage.setItem('articles', JSON.stringify(articles));
+  }, [articles]);
+
 
   useEffect(() => {
     const handleHashChange = () => {
       setRoute(window.location.hash || '#/site');
     };
     window.addEventListener('hashchange', handleHashChange);
-    // Set initial route based on hash
     handleHashChange();
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
   const handleLoginSuccess = () => {
-    // This function remains but won't be called since login is bypassed.
     sessionStorage.setItem('isAdmin', 'true');
     setIsAdmin(true);
     window.location.hash = '#/admin';
   };
 
   const renderContent = () => {
+    const publishedProducts = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED);
+
     if (route.startsWith('#/admin')) {
       if (!isAdmin) {
         return <AdminLogin onLoginSuccess={handleLoginSuccess} />;
       }
-      const publishedProducts = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED);
-      return <Dashboard products={products} setProducts={setProducts} publishedCount={publishedProducts.length} />;
+      return <Dashboard 
+        products={products} 
+        setProducts={setProducts} 
+        articles={articles}
+        setArticles={setArticles}
+        publishedCount={publishedProducts.length} 
+      />;
+    }
+
+    const routeParts = route.split('/');
+    if (route.startsWith('#/site/product/') && routeParts.length === 4) {
+      const productId = routeParts[3];
+      const product = products.find(p => p.id === productId);
+      return product ? <ProductReviewPage product={product} isAdmin={isAdmin} /> : <div>Product not found</div>;
     }
     
-    const publicProducts = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED);
-    return <PublicSite products={publicProducts} route={route} isAdmin={isAdmin} />;
+    return <PublicSite 
+      products={publishedProducts} 
+      articles={articles}
+      route={route} 
+      isAdmin={isAdmin} 
+    />;
   };
 
   return (

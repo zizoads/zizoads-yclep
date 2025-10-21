@@ -9,7 +9,8 @@ import XCircleIcon from './icons/XCircleIcon';
 import WrenchScrewdriverIcon from './icons/WrenchScrewdriverIcon';
 import ArrowPathIcon from './icons/ArrowPathIcon';
 import ChartBarIcon from './icons/ChartBarIcon';
-import ImprovementAgentTab from './ImprovementAgentTab';
+import ImprovementAgentTab from './icons/ImprovementAgentTab';
+import MarketingAssetsTab from './MarketingAssetsTab';
 
 interface ResultsModalProps {
   isOpen: boolean;
@@ -132,6 +133,9 @@ const ResultsModal: React.FC<ResultsModalProps> = ({ isOpen, onClose, product, o
                 <div className="flex space-x-2">
                     <TabButton tabName="review" label="AI-Generated Review" />
                     <TabButton tabName="competitors" label="Competitor & SEO Report" />
+                    {analysis.distribution_assets && (
+                      <TabButton tabName="marketing" label="Marketing Assets" />
+                    )}
                     <TabButton tabName="improvements" label="Improvements" />
                     <TabButton tabName="preview" label="Landing Page Preview" />
                 </div>
@@ -148,6 +152,11 @@ const ResultsModal: React.FC<ResultsModalProps> = ({ isOpen, onClose, product, o
                             competitorAnalysis={analysis.competitor_analysis}
                             seoMetadata={analysis.seo_metadata}
                         />
+                    </div>
+                )}
+                {activeTab === 'marketing' && analysis.distribution_assets && (
+                    <div className="p-6 overflow-y-auto h-full">
+                        <MarketingAssetsTab assets={analysis.distribution_assets} />
                     </div>
                 )}
                 {activeTab === 'improvements' && (

@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+
+import React, { useState, useMemo } from 'react';
 import { GoogleGenAI } from "@google/genai";
-import { type Product, type AnalysisStatus, ProductAnalysisStatus, type AgentName, type ConfirmedAction } from '../types';
+import { type Product, type Article, type AnalysisStatus, ProductAnalysisStatus, type AgentName, type ConfirmedAction } from '../types';
 import { runComprehensiveAnalysis, enhanceHtmlContent, getGeminiClient, generateImprovementSuggestions } from '../services/geminiService';
 import { useNotification } from '../contexts/NotificationContext';
 import { ANALYSIS_STAGES } from '../constants';
@@ -11,14 +12,19 @@ import ProductForm from './ProductForm';
 import ProductList from './ProductList';
 import DashboardControls from './DashboardControls';
 import AnalysisModal from './AnalysisModal';
+import SetupGuide from './SetupGuide';
 import ResultsModal from './ResultsModal';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 import ActionConfirmationModal from './ActionConfirmationModal';
-import SetupGuide from './SetupGuide';
+import ContentHub from './ContentHub';
+import RocketLaunchIcon from './icons/RocketLaunchIcon';
+import NewspaperIcon from './icons/NewspaperIcon';
 
 interface DashboardProps {
   products: Product[];
   setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
+  articles: Article[];
+  setArticles: React.Dispatch<React.SetStateAction<Article[]>>;
   publishedCount: number;
 }
 
@@ -31,10 +37,11 @@ const initialAnalysisStatus = (productName: string): AnalysisStatus => ({
 });
 
 
-const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedCount }) => {
+const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, articles, setArticles, publishedCount }) => {
     const { showNotification } = useNotification();
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState<ProductAnalysisStatus | 'ALL'>('ALL');
+    const [activeTab, setActiveTab] = useState('products');
 
     const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
     const [currentAnalysisStatus, setCurrentAnalysisStatus] = useState<AnalysisStatus | null>(null);
@@ -45,58 +52,13 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
     const [productToConfirmAction, setProductToConfirmAction] = useState<Product | null>(null);
     const [actionToConfirm, setActionToConfirm] = useState<ConfirmedAction | null>(null);
 
-    // This function attempts to get a Gemini client. If it fails due to a missing key,
-    // it prompts the user to select one and then retries. This happens "just-in-time".
-    const getAiClientOrPrompt = async (): Promise<GoogleGenAI | null> => {
-        try {
-            // Optimistic first attempt: assumes key is already available.
-            return getGeminiClient();
-        } catch (initialError) {
-             // If the first attempt fails, check if the aistudio environment exists to prompt the user.
-            if (window.aistudio) {
-                try {
-                    showNotification("AI service requires connection. Please select a project key.", 'info');
-                    await window.aistudio.openSelectKey();
-                    
-                    // After the user selects a key, we poll for a short period for it to become available.
-                    const maxWaitTime = 10000; // 10 seconds
-                    const pollInterval = 500;
-                    let timeWaited = 0;
-
-                    while (timeWaited < maxWaitTime) {
-                         try {
-                            const client = getGeminiClient();
-                            showNotification("AI Service connected successfully!", 'success');
-                            return client; // Success!
-                        } catch (pollError) {
-                            if (pollError instanceof Error && pollError.message.includes("Project Key is invalid")) {
-                                await new Promise(resolve => setTimeout(resolve, pollInterval));
-                                timeWaited += pollInterval;
-                            } else {
-                                throw pollError; // A different, unexpected error occurred.
-                            }
-                        }
-                    }
-                    throw new Error("API key selection timed out. Please try again.");
-
-                } catch (promptError) {
-                    const errorMessage = promptError instanceof Error ? promptError.message : 'An unknown error occurred.';
-                    showNotification(`Failed to connect AI service: ${errorMessage}`, 'error');
-                    return null;
-                }
-            } else {
-                 // aistudio environment not found, and the initial attempt failed.
-                const errorMessage = initialError instanceof Error ? initialError.message : 'Failed to connect to AI service.';
-                showNotification(errorMessage, 'error');
-                return null;
-            }
-        }
-    };
-
     const handleAddProduct = async (productName: string, productUrl: string) => {
-        const ai = await getAiClientOrPrompt();
-        if (!ai) {
-            showNotification("Could not connect to Mastermind AI. Analysis cancelled.", 'error');
+        let ai: GoogleGenAI;
+        try {
+            ai = getGeminiClient();
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : "Could not initialize AI Service.";
+            showNotification(errorMessage, 'error');
             return;
         }
 
@@ -149,8 +111,14 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
     const handleEnhanceProduct = async (product: Product, feedback: string) => {
         if (!product.analysisResult) return;
 
-        const ai = await getAiClientOrPrompt();
-        if (!ai) return;
+        let ai: GoogleGenAI;
+        try {
+            ai = getGeminiClient();
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : "Could not initialize AI Service.";
+            showNotification(errorMessage, 'error');
+            return;
+        }
         
         setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: true } : p));
         setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, enhancementLoading: true } : prev);
@@ -185,8 +153,14 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
     const handleGetSuggestions = async (product: Product) => {
         if (!product.analysisResult) return;
 
-        const ai = await getAiClientOrPrompt();
-        if (!ai) return;
+        let ai: GoogleGenAI;
+        try {
+            ai = getGeminiClient();
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : "Could not initialize AI Service.";
+            showNotification(errorMessage, 'error');
+            return;
+        }
         
         setProducts(prev => prev.map(p => p.id === product.id ? { ...p, suggestionsLoading: true } : p));
         setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, suggestionsLoading: true } : prev);
@@ -243,40 +217,68 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
             return matchesSearch && matchesStatus;
         });
     }, [products, searchTerm, filterStatus]);
+    
+    const TabButton: React.FC<{ tabName: string; label: string; icon: React.ReactNode }> = ({ tabName, label, icon }) => (
+        <button
+            onClick={() => setActiveTab(tabName)}
+            className={`flex items-center space-x-2 px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                activeTab === tabName
+                ? 'bg-indigo-600 text-white shadow'
+                : 'text-gray-600 hover:bg-gray-200'
+            }`}
+            >
+            {icon}
+            <span>{label}</span>
+        </button>
+    );
 
     return (
         <div className="min-h-screen flex flex-col">
             <Header publishedCount={publishedCount} />
             <main className="flex-grow container mx-auto px-4 md:px-8 py-8">
                 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-                    <div className="lg:col-span-2">
-                        <AnalyticsSummary products={products} />
-                    </div>
-                    <div>
-                        <ProductForm onAddProduct={handleAddProduct} />
+                <div className="mb-6 border-b border-gray-200">
+                    <div className="flex space-x-4">
+                        <TabButton tabName="products" label="Product Pipeline" icon={<RocketLaunchIcon className="w-5 h-5"/>} />
+                        <TabButton tabName="content" label="Content Hub" icon={<NewspaperIcon className="w-5 h-5"/>} />
                     </div>
                 </div>
 
-                 <div className="mb-8">
-                     <SetupGuide />
-                 </div>
+                {activeTab === 'products' && (
+                    <>
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                            <div className="lg:col-span-2">
+                                <AnalyticsSummary products={products} />
+                            </div>
+                            <div>
+                                <ProductForm onAddProduct={handleAddProduct} />
+                            </div>
+                        </div>
 
-                <div className="space-y-6">
-                    <DashboardControls
-                        searchTerm={searchTerm}
-                        setSearchTerm={setSearchTerm}
-                        filterStatus={filterStatus}
-                        setFilterStatus={setFilterStatus}
-                    />
-                    <ProductList
-                        products={filteredProducts}
-                        onViewResults={setSelectedProduct}
-                        onDelete={handleDelete}
-                        onConfirmAction={handleConfirmAction}
-                        onGetSuggestions={handleGetSuggestions}
-                    />
-                </div>
+                        <div className="mb-8"><SetupGuide /></div>
+
+                        <div className="space-y-6">
+                            <DashboardControls
+                                searchTerm={searchTerm}
+                                setSearchTerm={setSearchTerm}
+                                filterStatus={filterStatus}
+                                setFilterStatus={setFilterStatus}
+                            />
+                            <ProductList
+                                products={filteredProducts}
+                                onViewResults={setSelectedProduct}
+                                onDelete={handleDelete}
+                                onConfirmAction={handleConfirmAction}
+                                onGetSuggestions={handleGetSuggestions}
+                            />
+                        </div>
+                    </>
+                )}
+
+                {activeTab === 'content' && (
+                    <ContentHub articles={articles} setArticles={setArticles} />
+                )}
+
             </main>
 
             {isAnalysisModalOpen && currentAnalysisStatus && (

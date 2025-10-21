@@ -6,7 +6,14 @@ export enum ProductAnalysisStatus {
   PUBLISHED = 'PUBLISHED',
 }
 
-export type AgentName = 'ai_data_harvesting' | 'ai_quality_filtering' | 'ai_semantic_analysis' | 'ai_html_generation';
+export enum ArticleStatus {
+  DRAFT = 'DRAFT',
+  PUBLISHING = 'PUBLISHING',
+  PUBLISHED = 'PUBLISHED',
+  FAILED = 'FAILED',
+}
+
+export type AgentName = 'ai_data_harvesting' | 'ai_quality_filtering' | 'ai_semantic_analysis' | 'ai_html_generation' | 'ai_distribution_content_generation' | 'ai_content_strategist';
 
 export interface AgentStatus {
   status: 'pending' | 'running' | 'completed' | 'failed';
@@ -52,11 +59,23 @@ export interface DataQualityMetrics {
   overall_score: number;
   semantic_coherence: number;
   contextual_relevance: number;
+
   anomaly_score: number;
 }
 
 export interface FinalOutput {
   html_content: string;
+}
+
+export interface DistributionAssets {
+    social_media: {
+        twitter: string;
+        facebook: string;
+    };
+    email: {
+        subject: string;
+        body: string;
+    };
 }
 
 export interface AnalysisResult {
@@ -65,6 +84,7 @@ export interface AnalysisResult {
   seo_metadata: SeoMetadata;
   data_quality_metrics: DataQualityMetrics;
   final_output: FinalOutput;
+  distribution_assets?: DistributionAssets;
 }
 
 export interface Product {
@@ -80,6 +100,21 @@ export interface Product {
   enhancementSuggestions?: string[];
   suggestionsLoading?: boolean;
 }
+
+export interface ArticleAnalysisResult {
+    title: string;
+    html_content: string;
+    suggested_categories: string[];
+}
+
+export interface Article {
+    id: string;
+    topic: string;
+    status: ArticleStatus;
+    analysisResult?: ArticleAnalysisResult;
+    createdAt: number;
+}
+
 
 export type SortOption = 'score' | 'name' | 'newest';
 export type ConfirmedAction = 'PUBLISH' | 'UNPUBLISH';

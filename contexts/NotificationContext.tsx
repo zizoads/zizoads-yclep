@@ -1,8 +1,10 @@
 import React, { createContext, useState, useCallback, useContext, ReactNode } from 'react';
 
-type NotificationType = 'success' | 'error' | 'info';
+// FIX: Export NotificationType to make it accessible in other modules.
+export type NotificationType = 'success' | 'error' | 'info';
 
-interface Notification {
+// FIX: Export Notification interface to allow type inference in consumers of NotificationStateContext.
+export interface Notification {
     id: number;
     message: string;
     type: NotificationType;

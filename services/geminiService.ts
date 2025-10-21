@@ -1,22 +1,20 @@
+
 import { GoogleGenAI, Type } from "@google/genai";
 import type {
     AgentName,
     AnalysisResult,
-    CompetitorAnalysis,
+    ArticleAnalysisResult,
     DataQualityMetrics,
-    ProductAnalysis,
-    SeoMetadata,
+    DistributionAssets,
 } from '../types';
 
 // Helper function to create a new Gemini client instance.
-// This is now only called once from the UI after the API key is confirmed to be available.
+// This function assumes the API key is present in the environment.
 export const getGeminiClient = () => {
-    // The API key is sourced from process.env.API_KEY, which is managed by the aistudio environment.
-    // A check in the component layer prevents this from being called without a key.
     const apiKey = process.env.API_KEY;
     if (!apiKey) {
         // This error will be caught by the component and shown to the user.
-        throw new Error("Project Key is invalid. Please select a valid key to connect the AI service.");
+        throw new Error("Mastermind AI service is not configured. API Key is missing.");
     }
     return new GoogleGenAI({ apiKey });
 };
@@ -90,6 +88,46 @@ const suggestionsSchema = {
     description: 'A list of 3-5 improvement suggestions as strings.'
 };
 
+const trendSpottingSchema = {
+    type: Type.ARRAY,
+    items: { type: Type.STRING },
+    description: 'A list of 5 SEO-friendly, trending article titles.'
+};
+
+
+const distributionSchema = {
+    type: Type.OBJECT,
+    properties: {
+        social_media: {
+            type: Type.OBJECT,
+            properties: {
+                twitter: { type: Type.STRING, description: 'A short, engaging tweet with relevant hashtags.' },
+                facebook: { type: Type.STRING, description: 'A slightly longer, more detailed Facebook post to encourage discussion.' },
+            }
+        },
+        email: {
+            type: Type.OBJECT,
+            properties: {
+                subject: { type: Type.STRING, description: 'A compelling email subject line.' },
+                body: { type: Type.STRING, description: 'A concise email body snippet for a newsletter, summarizing the review.' },
+            }
+        },
+    },
+};
+
+const articleSchema = {
+    type: Type.OBJECT,
+    properties: {
+        title: { type: Type.STRING, description: 'A compelling, SEO-friendly title for the article.' },
+        html_content: { type: Type.STRING, description: 'The article content as an HTML string, wrapped in a single <article> tag. It should be styled with Tailwind CSS classes but must NOT include <html>, <head>, or <body> tags.' },
+        suggested_categories: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+            description: 'A list of 2-3 product categories that are highly relevant to this article content, for linking to product reviews.'
+        }
+    }
+};
+
 
 type ProgressCallback = (stage: AgentName, status: 'running' | 'completed' | 'failed', error?: string) => void;
 
@@ -104,8 +142,8 @@ const runDataHarvestingAgent = async (
     const prompt = `
         You are an Intelligent Data Harvester agent. Your sole purpose is to find and consolidate information about a specific product.
         Analyze the product "${productName}" from the URL "${productUrl}".
-        Use Google Search to find its key features, target audience, primary selling points, and any notable praise or criticism.
-        Consolidate your findings into a detailed but unstructured data brief. This brief will be used by other agents for analysis. Focus on raw information extraction.
+        Use Google Search to find its key features, target audience, primary selling points, and any notable praise or criticism from recent, authoritative reviews.
+        Consolidate your findings into a detailed but unstructured data brief. This brief will be used by other agents for analysis. Focus on raw information extraction from real, current web sources.
     `;
     const response = await ai.models.generateContent({
         model: 'gemini-2.5-pro',
@@ -155,7 +193,7 @@ const runSemanticAnalysisAgent = async (
     dataBrief: string,
     productName: string,
     onProgress: ProgressCallback
-): Promise<Omit<AnalysisResult, 'data_quality_metrics' | 'final_output'>> => {
+): Promise<Omit<AnalysisResult, 'data_quality_metrics' | 'final_output' | 'distribution_assets'>> => {
     onProgress('ai_semantic_analysis', 'running');
     const prompt = `
         You are a Deep Semantic & SEO Analysis agent. Using the following data brief about "${productName}", perform a comprehensive analysis.
@@ -180,43 +218,49 @@ const runSemanticAnalysisAgent = async (
         },
     });
     onProgress('ai_semantic_analysis', 'completed');
-    return JSON.parse(response.text) as Omit<AnalysisResult, 'data_quality_metrics' | 'final_output'>;
+    return JSON.parse(response.text) as Omit<AnalysisResult, 'data_quality_metrics' | 'final_output' | 'distribution_assets'>;
 };
 
 // Agent 4: HTML Generation
 const runHtmlGenerationAgent = async (
     ai: GoogleGenAI,
-    analysisData: AnalysisResult,
+    analysisData: Omit<AnalysisResult, 'final_output' | 'distribution_assets'>,
     productName: string,
     productUrl: string,
     onProgress: ProgressCallback
 ): Promise<string> => {
     onProgress('ai_html_generation', 'running');
     const prompt = `
-      You are an expert web designer and copywriter specializing in high-converting affiliate marketing landing pages.
-      Generate a complete, professional, and trustworthy HTML landing page for a review of the product "${productName}".
+      You are a world-class SEO expert, CRO (Conversion Rate Optimization) specialist, and senior web developer, tasked with creating a high-ranking, high-converting affiliate review landing page.
+      Your writing style must be human-like, expert, and trustworthy.
+
+      Generate a complete, professional, and visually appealing HTML landing page for a review of the product "${productName}".
       Use the following detailed analysis data to craft the content and structure:
       ${JSON.stringify(analysisData, null, 2)}
 
-      **Design & Style Guidelines (CRITICAL):**
-      1.  **Theme:** Use a clean, modern, and professional **light theme**. The main background should be white (\`bg-white\`) or off-white (\`bg-gray-50\`).
-      2.  **CSS:** The page MUST be a single, self-contained HTML file. Use Tailwind CSS via the CDN (\`<script src="https://cdn.tailwindcss.com"></script>\`) for all styling.
-      3.  **Typography:** Use a highly readable, professional font stack like Inter. Ensure good contrast and font hierarchy (clear H1, H2, H3, etc.). The tone should be authoritative yet approachable and human.
-      4.  **Color Palette:** Use a primary color for buttons and highlights (e.g., Indigo, hex #4f46e5). Use neutral grays for text and secondary elements.
-      5.  **Icons:** Use inline SVG icons (like Heroicons) to improve visual appeal and break up text. For example, use checkmarks for pros and 'x' marks for cons.
-      6.  **Responsiveness:** The layout must be fully responsive and look great on both mobile and desktop devices.
-      7.  **Images:** Do NOT include placeholder images like \`[Image of Product]\`. Instead, create visually appealing descriptive sections or use abstract background patterns if necessary.
+      **Technical & SEO Requirements (CRITICAL):**
+      1.  **Single File:** The output MUST be a single, self-contained HTML file.
+      2.  **CSS:** Use Tailwind CSS via the CDN (\`<script src="https://cdn.tailwindcss.com"></script>\`) for all styling. Use a clean, modern, professional **light theme**.
+      3.  **Semantic HTML:** Use proper semantic tags like \`<header>\`, \`<main>\`, \`<article>\`, \`<section>\`, \`<aside>\`, and \`<footer>\` to structure the content for maximum SEO benefit.
+      4.  **Accessibility:** Ensure good color contrast. Use ARIA attributes where appropriate, for example, for buttons.
+      5.  **Schema.org JSON-LD:** In the \`<head>\` section, you MUST include a \`<script type="application/ld+json">\` block. This block should contain a valid Schema.org object for a "Review" or "Product". It must include the product name, description, and an "aggregateRating" object with the "ratingValue" (overall_score) and "reviewCount" (a realistic random number like 488). This is vital for ranking.
+      6.  **Meta Tags:** The HTML \`<head>\` must include the generated meta title and meta description.
+      7.  **Responsiveness:** The layout must be fully responsive and look excellent on all devices.
+      8.  **Performance:** No external CSS or font files other than the Tailwind CDN. Use inline SVG icons to minimize requests.
 
-      **Content Structure (MANDATORY):**
-      1.  **Header:** A simple header with the product name or review site name (Yclep Reviews).
-      2.  **Hero Section:** A powerful, engaging headline. A subheading that summarizes the main benefit. Display the \`overall_score\` prominently in a visually appealing way (e.g., a large circle or badge). Include a primary Call-to-Action (CTA) button.
-      3.  **Quick Verdict/Summary:** A short, scannable section with the main verdict from the analysis, highlighted in a styled box.
-      4.  **Pros and Cons:** A visually distinct two-column layout. Use icons for each point.
-      5.  **Key Features Deep Dive:** A detailed section that elaborates on the \`key_features\`. Use cards or a grid layout for this to make it easy to read.
-      6.  **"Is the ${productName} Right for You?":** A section addressing the \`target_audience\`.
-      7.  **Competitor Comparison:** Briefly mention how it stacks up against the competitors listed in the analysis. This builds trust.
-      8.  **Final Verdict:** An in-depth conclusion that reiterates the main points and provides a final recommendation.
-      9.  **Call to Action (CTA):** Include at least two CTA buttons on the page. All primary purchase CTAs MUST use this exact affiliate link in the href attribute: \`${productUrl}\`.
+      **Content & Layout Structure (MANDATORY):**
+      1.  **Header:** A simple, clean header with the site name "Yclep Reviews" and maybe breadcrumbs.
+      2.  **Hero/Intro Section:** An engaging H1 title. A subheading summarizing the verdict. Prominently display the \`overall_score\` in a large, visually appealing circular badge. A primary Call-to-Action (CTA) button.
+      3.  **Article Body:**
+          - **Quick Verdict:** A styled box (\`<blockquote>\`) with the main verdict.
+          - **Pros and Cons:** A two-column layout. Use inline SVG checkmarks for pros and 'x' marks for cons.
+          - **Deep Dive into Key Features:** A detailed section using cards or styled list items to explain each feature.
+          - **"Who is the ${productName} for?":** A section specifically addressing the \`target_audience\`.
+          - **Competitor Landscape:** Briefly mention how it compares to competitors, building reader trust.
+          - **FAQ Section:** Create a small Frequently Asked Questions (FAQ) section with 2-3 relevant questions and answers about the product to capture long-tail keywords.
+      4.  **Final Verdict & CTA:** A strong concluding section that summarizes the review and provides a final, clear recommendation. Include a final, prominent CTA button.
+      5.  **Affiliate Links:** All primary purchase CTAs MUST use this exact affiliate link in the href attribute: \`${productUrl}\`.
+      6.  **Footer:** A simple footer with a copyright notice.
 
       Your final output must be ONLY the raw HTML code, starting with \`<!DOCTYPE html>\` and ending with \`</html>\`. Do not wrap it in markdown.
     `;
@@ -225,7 +269,45 @@ const runHtmlGenerationAgent = async (
         contents: prompt,
     });
     onProgress('ai_html_generation', 'completed');
-    return response.text;
+    // Clean potential markdown wrappers
+    return response.text.replace(/^```html\s*|```\s*$/g, '').trim();
+};
+
+// Agent 5: Distribution Content Generation
+const runDistributionContentAgent = async (
+    ai: GoogleGenAI,
+    analysisData: Omit<AnalysisResult, 'distribution_assets'>,
+    productName: string,
+    onProgress: ProgressCallback
+): Promise<DistributionAssets> => {
+    onProgress('ai_distribution_content_generation', 'running');
+    const prompt = `
+        You are a Smart Publisher & Distributor agent. Your expertise is in crafting compelling marketing copy for various channels.
+        Based on the comprehensive analysis of "${productName}", generate a set of marketing assets to promote its review page.
+        
+        Analysis Data:
+        ${JSON.stringify(analysisData, null, 2)}
+        
+        Create the following assets:
+        1.  **Social Media Posts**:
+            - A short, punchy tweet for Twitter with relevant hashtags.
+            - A slightly longer, more engaging post for Facebook.
+        2.  **Email Newsletter Snippet**:
+            - A compelling subject line.
+            - A concise body paragraph summarizing the review and encouraging a click-through.
+            
+        Return the assets in a single, valid JSON object.
+    `;
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+        config: {
+            responseMimeType: 'application/json',
+            responseSchema: distributionSchema,
+        },
+    });
+    onProgress('ai_distribution_content_generation', 'completed');
+    return JSON.parse(response.text) as DistributionAssets;
 };
 
 
@@ -252,8 +334,11 @@ export const runComprehensiveAnalysis = async (
         finalResult.seo_metadata = analysisSubResult.seo_metadata;
         
         // Stage 4: Generate the final HTML content based on the full analysis
-        const htmlContent = await runHtmlGenerationAgent(ai, finalResult as AnalysisResult, productName, productUrl, onProgress);
+        const htmlContent = await runHtmlGenerationAgent(ai, finalResult as Omit<AnalysisResult, 'final_output' | 'distribution_assets'>, productName, productUrl, onProgress);
         finalResult.final_output = { html_content: htmlContent };
+
+        // Stage 5: Generate distribution assets
+        finalResult.distribution_assets = await runDistributionContentAgent(ai, finalResult as Omit<AnalysisResult, 'distribution_assets'>, productName, onProgress);
 
         return finalResult as AnalysisResult;
 
@@ -265,6 +350,7 @@ export const runComprehensiveAnalysis = async (
         onProgress('ai_quality_filtering', 'failed', errorMessage);
         onProgress('ai_semantic_analysis', 'failed', errorMessage);
         onProgress('ai_html_generation', 'failed', errorMessage);
+        onProgress('ai_distribution_content_generation', 'failed', errorMessage);
         throw error;
     }
 };
@@ -291,7 +377,7 @@ export const enhanceHtmlContent = async (
       ${currentHtml}
       \`\`\`
 
-      Please apply the requested changes from the feedback to the HTML code.
+      Please apply the requested changes from the HTML code.
       - Maintain the overall structure and content based on the original analysis.
       - Ensure the output is a single, complete, self-contained HTML file.
       - Continue using a light theme and Tailwind CSS from the CDN for styling.
@@ -345,6 +431,84 @@ export const generateImprovementSuggestions = async (
 
     } catch (error) {
         console.error("Error generating improvement suggestions:", error);
+        throw error;
+    }
+};
+
+// New Agent: Proactive Trend-Spotting Agent
+export const runTrendSpottingAgent = async (ai: GoogleGenAI): Promise<string[]> => {
+    const prompt = `
+      You are a proactive Trend-Spotting AI Agent specializing in consumer technology.
+      Your mission is to identify emerging trends, popular topics, and highly-searched questions that are relevant for a tech review and affiliate marketing website.
+      Use Google Search to find what's currently trending.
+      
+      Based on your research, generate a list of 5 compelling, SEO-friendly article titles. These titles should be designed to attract high organic traffic.
+      Examples of good titles:
+      - "The Ultimate Guide to Choosing a Gaming Laptop in 2024"
+      - "Are Noise-Cancelling Headphones Worth It? A Deep Dive"
+      - "Smart Home Showdown: Google Home vs. Amazon Alexa"
+
+      Return your response as a valid JSON array of strings.
+    `;
+
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-pro',
+        contents: prompt,
+        config: {
+            tools: [{ googleSearch: {} }],
+            responseMimeType: 'application/json',
+            responseSchema: trendSpottingSchema,
+        },
+    });
+
+    return JSON.parse(response.text) as string[];
+};
+
+
+// New Agent: Content Strategist for Trend-Based Articles
+export const generateTrendArticleAgent = async (
+    ai: GoogleGenAI,
+    topic: string,
+): Promise<ArticleAnalysisResult> => {
+    const prompt = `
+      You are an Advanced Content Strategist, an expert in SEO, and an engaging writer. Your goal is to create a high-value, long-form article based on a trending topic.
+
+      **Topic:** "${topic}"
+
+      **Your Mission:**
+      1.  **Deep Research (Mandatory):** Use Google Search to find the latest information, data, studies, and authoritative sources related to the topic. Your article MUST be evidence-based and cite sources implicitly in the text (e.g., "According to a recent study by TechCrunch...").
+      2.  **Craft a Compelling Article:** Write a comprehensive, well-structured, and engaging article.
+          - **Tone:** Human-like, expert, trustworthy, and easy to read.
+          - **Structure:** Include an introduction, a well-organized body with subheadings (\`<h2>\`, \`<h3>\`), lists, and maybe a concluding summary table.
+          - **SEO:** Naturally integrate the topic keywords. Do NOT stuff keywords. The content's quality should be the main driver for ranking.
+      3.  **Identify Relevant Product Categories:** Analyze the content of the article you just wrote. Identify 2-3 specific product categories that a reader of this article would be interested in learning more about. This is for subtly linking to product reviews later.
+      4.  **HTML Output (CRITICAL):**
+          - The \`html_content\` MUST be a single string containing only the HTML for the article content itself.
+          - It MUST be wrapped in a single parent \`<article class="prose lg:prose-xl max-w-none text-gray-700"> ... </article>\` tag.
+          - Use Tailwind CSS classes for all styling (e.g., \`<h2>\`, \`<ul>\`, \`<a>\` should be styled within the prose class).
+          - **DO NOT include** \`<!DOCTYPE html>\`, \`<html>\`, \`<head>\`, \`<body>\`, or any script tags like the Tailwind CDN script. The host page will provide these.
+
+      **Output Format:**
+      Return a single, valid JSON object that strictly adheres to the provided schema.
+    `;
+
+    try {
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-pro',
+            contents: prompt,
+            config: {
+                tools: [{ googleSearch: {} }],
+                responseMimeType: 'application/json',
+                responseSchema: articleSchema,
+            },
+        });
+        const result = JSON.parse(response.text);
+        // Clean potential markdown from the HTML part if the model accidentally adds it
+        result.html_content = result.html_content.replace(/^```html\s*|```\s*$/g, '').trim();
+        return result as ArticleAnalysisResult;
+
+    } catch (error) {
+        console.error("Error generating trend article:", error);
         throw error;
     }
 };

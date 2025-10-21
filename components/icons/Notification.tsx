@@ -1,8 +1,8 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { NotificationStateContext } from '../contexts/NotificationContext';
-import CheckCircleIcon from './icons/CheckCircleIcon';
-import XCircleIcon from './icons/XCircleIcon';
-import ExclamationTriangleIcon from './icons/ExclamationTriangleIcon';
+import { NotificationStateContext } from '../../contexts/NotificationContext';
+import CheckCircleIcon from './CheckCircleIcon';
+import XCircleIcon from './XCircleIcon';
+import ExclamationTriangleIcon from './ExclamationTriangleIcon';
 
 const notificationConfig = {
     success: { Icon: CheckCircleIcon, color: 'green', base: 'bg-green-500', text: 'text-white' },
