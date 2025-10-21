@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import type { Product, AnalysisStatus } from './types';
@@ -9,6 +8,7 @@ import AnalysisModal from './components/AnalysisModal';
 import ResultsModal from './components/ResultsModal';
 import ErrorBoundary from './components/ErrorBoundary';
 import PublicSite from './components/PublicSite';
+import AdminLogin from './components/AdminLogin';
 
 const App: React.FC = () => {
   const [hydrated, setHydrated] = useState(false);
@@ -41,15 +41,11 @@ const App: React.FC = () => {
       localStorage.removeItem('yclepProducts');
     }
 
-    // 2. Check for admin status in URL
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('admin') === 'true') {
+    // 2. Check for admin status in sessionStorage
+    if (sessionStorage.getItem('yclep_isAdmin') === 'true') {
         setIsAdmin(true);
-        if (['', '#/', '#/site'].includes(window.location.hash)) {
-          window.location.hash = '#/admin';
-        }
     }
-
+    
     // 3. Set up hash-based routing
     const handleHashChange = () => {
       setRoute(window.location.hash || '#/site');
@@ -80,6 +76,14 @@ const App: React.FC = () => {
         console.error("Failed to save products to localStorage", error);
     }
   }, [products, hydrated]);
+  
+  const handleLoginSuccess = () => {
+    sessionStorage.setItem('yclep_isAdmin', 'true');
+    setIsAdmin(true);
+    // Explicitly navigate to ensure the component tree updates correctly.
+    // This triggers the hashchange listener and provides a clear signal for the app to re-evaluate its state.
+    window.location.hash = '#/admin/dashboard';
+  };
 
   const addProduct = useCallback((productName: string, affiliateUrl: string) => {
     const newProduct: Product = {
@@ -182,16 +186,22 @@ const App: React.FC = () => {
   const publishedProducts = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED);
 
   const renderContent = () => {
-    if (isAdmin && route.startsWith('#/admin')) {
-        return (
-            <Dashboard 
-                products={products} 
-                onAddProduct={addProduct} 
-                onStartAnalysis={startAnalysis} 
-                onViewResults={viewResults} 
-                onPublishProduct={publishProduct}
-            />
-        );
+    // The check remains the same: any route starting with #/admin is considered an admin route.
+    if (route.startsWith('#/admin')) {
+        if (isAdmin) {
+            return (
+                <Dashboard 
+                    products={products} 
+                    onAddProduct={addProduct} 
+                    onStartAnalysis={startAnalysis} 
+                    onViewResults={viewResults} 
+                    onPublishProduct={publishProduct}
+                />
+            );
+        } else {
+            // If not admin, but on an admin route, always show login.
+            return <AdminLogin onLoginSuccess={handleLoginSuccess} />;
+        }
     }
     
     // Default to public site
