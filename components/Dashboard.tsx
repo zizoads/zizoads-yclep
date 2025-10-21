@@ -14,9 +14,10 @@ interface DashboardProps {
   onStartAnalysis: (productId: string) => void;
   onViewResults: (product: Product) => void;
   onPublishProduct: (productId: string) => void;
+  onDeleteProduct: (product: Product) => void;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ products, onAddProduct, onStartAnalysis, onViewResults, onPublishProduct }) => {
+const Dashboard: React.FC<DashboardProps> = ({ products, onAddProduct, onStartAnalysis, onViewResults, onPublishProduct, onDeleteProduct }) => {
   const publishedCount = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED).length;
   const isApiKeyConfigured = !!process.env.API_KEY;
 
@@ -39,6 +40,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, onAddProduct, onStartAn
                 onStartAnalysis={onStartAnalysis} 
                 onViewResults={onViewResults}
                 onPublishProduct={onPublishProduct}
+                onDeleteProduct={onDeleteProduct}
                 isApiKeyConfigured={isApiKeyConfigured}
               />
             </div>

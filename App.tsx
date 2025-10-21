@@ -2,13 +2,14 @@ import React from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import type { Product, AnalysisStatus } from './types';
 import { ProductAnalysisStatus } from './types';
-import { runComprehensiveAnalysis } from './services/geminiService';
+import { runComprehensiveAnalysis, enhanceHtmlContent } from './services/geminiService';
 import Dashboard from './components/Dashboard';
 import AnalysisModal from './components/AnalysisModal';
 import ResultsModal from './components/ResultsModal';
 import ErrorBoundary from './components/ErrorBoundary';
 import PublicSite from './components/PublicSite';
 import AdminLogin from './components/AdminLogin';
+import DeleteConfirmationModal from './components/DeleteConfirmationModal';
 
 const App: React.FC = () => {
   const [hydrated, setHydrated] = useState(false);
@@ -20,6 +21,7 @@ const App: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [productToAnalyze, setProductToAnalyze] = useState<string | null>(null);
   const [route, setRoute] = useState('');
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
 
   // This effect runs only once on the client to perform all browser-specific setup.
   useEffect(() => {
@@ -177,8 +179,60 @@ const App: React.FC = () => {
     setSelectedProduct(updatedProduct); // Keep the modal's view in sync
   }, []);
   
+  const handleDeleteRequest = (product: Product) => {
+    setProductToDelete(product);
+  };
+
+  const handleConfirmDelete = () => {
+      if (!productToDelete) return;
+      setProducts(prev => prev.filter(p => p.id !== productToDelete.id));
+      setProductToDelete(null);
+  };
+
+  const handleCancelDelete = () => {
+      setProductToDelete(null);
+  };
+
+  const handleEnhanceProduct = useCallback(async (product: Product, feedback: string) => {
+    if (!product.analysisResult?.final_output.html_content) {
+        console.error("Cannot enhance product without existing HTML content.");
+        return;
+    }
+
+    setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: true } : p));
+    setSelectedProduct(p => p && p.id === product.id ? { ...p, enhancementLoading: true } : p);
+
+    try {
+        const enhancedHtml = await enhanceHtmlContent(
+            product.name,
+            product.analysisResult,
+            product.analysisResult.final_output.html_content,
+            feedback
+        );
+        
+        const updatedProduct: Product = {
+            ...product,
+            analysisResult: {
+                ...product.analysisResult,
+                final_output: {
+                    ...product.analysisResult.final_output,
+                    html_content: enhancedHtml,
+                }
+            },
+            isEnhanced: true,
+            enhancementLoading: false,
+        };
+
+        handleUpdateProduct(updatedProduct);
+        
+    } catch (error) {
+        console.error("Failed to enhance product:", error);
+        setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: false } : p));
+        setSelectedProduct(p => p && p.id === product.id ? { ...p, enhancementLoading: false } : p);
+    }
+  }, [handleUpdateProduct]);
+  
   // Render a blank screen or a loader until the app is hydrated on the client.
-  // This is the key to preventing build-time crashes.
   if (!hydrated) {
     return <div className="w-full h-screen bg-gray-900" />;
   }
@@ -186,7 +240,6 @@ const App: React.FC = () => {
   const publishedProducts = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED);
 
   const renderContent = () => {
-    // The check remains the same: any route starting with #/admin is considered an admin route.
     if (route.startsWith('#/admin')) {
         if (isAdmin) {
             return (
@@ -196,15 +249,14 @@ const App: React.FC = () => {
                     onStartAnalysis={startAnalysis} 
                     onViewResults={viewResults} 
                     onPublishProduct={publishProduct}
+                    onDeleteProduct={handleDeleteRequest}
                 />
             );
         } else {
-            // If not admin, but on an admin route, always show login.
             return <AdminLogin onLoginSuccess={handleLoginSuccess} />;
         }
     }
     
-    // Default to public site
     return <PublicSite products={publishedProducts} route={route} isAdmin={isAdmin} />;
   };
 
@@ -226,6 +278,15 @@ const App: React.FC = () => {
           onClose={() => setResultsModalOpen(false)}
           product={selectedProduct}
           onProductUpdate={handleUpdateProduct}
+          onEnhanceProduct={handleEnhanceProduct}
+        />
+      )}
+
+      {productToDelete && (
+        <DeleteConfirmationModal
+          productName={productToDelete.name}
+          onConfirm={handleConfirmDelete}
+          onCancel={handleCancelDelete}
         />
       )}
     </ErrorBoundary>

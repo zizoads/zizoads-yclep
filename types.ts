@@ -39,6 +39,7 @@ export interface Product {
   analysisResult: AnalysisResult | null;
   category: string | null;
   isEnhanced: boolean;
+  enhancementLoading?: boolean;
 }
 
 export type AgentName = 'ai_analysis' | 'ai_html_generation';

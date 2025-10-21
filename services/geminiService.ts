@@ -82,6 +82,16 @@ const htmlGenerationSchema = {
     }
 };
 
+const enhancementSchema = {
+    type: Type.OBJECT,
+    properties: {
+        enhanced_html_content: { 
+            type: Type.STRING, 
+            description: 'The full, updated HTML content for the product landing page, including TailwindCSS classes for styling, based on the user feedback.' 
+        },
+    },
+    required: ['enhanced_html_content']
+};
 
 export const runComprehensiveAnalysis = async (
   productName: string,
@@ -169,6 +179,59 @@ export const runComprehensiveAnalysis = async (
     // Determine which stage failed. If structuredData is not available, it must be the first one.
     const failedStage = !structuredData ? 'ai_analysis' : 'ai_html_generation';
     onProgress(failedStage, 'failed', errorMessage);
+    throw error;
+  }
+};
+
+export const enhanceHtmlContent = async (
+  productName: string,
+  analysisData: AnalysisResult,
+  currentHtml: string,
+  feedback: string
+): Promise<string> => {
+  try {
+    const aiClient = getAiClient();
+    
+    const enhancePrompt = `
+      You are an expert web developer and designer. 
+      A user wants to improve an AI-generated landing page for the product "${productName}".
+
+      User Feedback for Improvement:
+      "${feedback}"
+
+      Original Product Analysis Data (for context):
+      ${JSON.stringify(analysisData.product_analysis, null, 2)}
+
+      Original HTML Content:
+      \`\`\`html
+      ${currentHtml}
+      \`\`\`
+
+      Your task is to revise the original HTML content based on the user's feedback.
+      - Incorporate the requested changes while maintaining the overall structure and style.
+      - Ensure the output is a single, complete HTML document with TailwindCSS.
+      - Return the result in the specified JSON format, containing only the new HTML.
+    `;
+
+    const response = await aiClient.models.generateContent({
+        model: 'gemini-2.5-pro',
+        contents: enhancePrompt,
+        config: {
+            responseMimeType: 'application/json',
+            responseSchema: enhancementSchema
+        }
+    });
+
+    try {
+        const jsonText = response.text.trim();
+        if (!jsonText) throw new Error("AI enhancement returned an empty response.");
+        const result = JSON.parse(jsonText);
+        return result.enhanced_html_content;
+    } catch (e) {
+        throw new Error("Failed to parse enhanced HTML from AI response.");
+    }
+  } catch (error) {
+    console.error('Gemini enhancement failed:', error);
     throw error;
   }
 };

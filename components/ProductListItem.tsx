@@ -3,16 +3,18 @@ import type { Product } from '../types';
 import { ProductAnalysisStatus } from '../types';
 import ArrowTopRightOnSquareIcon from './icons/ArrowTopRightOnSquareIcon';
 import ArrowDownTrayIcon from './icons/ArrowDownTrayIcon';
+import TrashIcon from './icons/TrashIcon';
 
 interface ProductListItemProps {
   product: Product;
   onStartAnalysis: (productId: string) => void;
   onViewResults: (product: Product) => void;
   onPublishProduct: (productId: string) => void;
+  onDeleteProduct: (product: Product) => void;
   isApiKeyConfigured: boolean;
 }
 
-const ProductListItem: React.FC<ProductListItemProps> = ({ product, onStartAnalysis, onViewResults, onPublishProduct, isApiKeyConfigured }) => {
+const ProductListItem: React.FC<ProductListItemProps> = ({ product, onStartAnalysis, onViewResults, onPublishProduct, onDeleteProduct, isApiKeyConfigured }) => {
   const getStatusBadge = () => {
     switch (product.status) {
       case ProductAnalysisStatus.PENDING:
@@ -114,8 +116,18 @@ const ProductListItem: React.FC<ProductListItemProps> = ({ product, onStartAnaly
           <a href={product.affiliateUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-gray-400 hover:text-gray-300 truncate max-w-xs">{product.affiliateUrl}</a>
         </div>
       </div>
-      <div className="flex items-center space-x-4">
-        {renderActions()}
+      <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-4">
+            {renderActions()}
+        </div>
+        <div className="border-l border-gray-600 h-6"></div>
+        <button
+            onClick={(e) => { e.stopPropagation(); onDeleteProduct(product); }}
+            className="text-gray-500 hover:text-red-400 transition-colors p-1 rounded-md"
+            title="Delete Product"
+        >
+            <TrashIcon className="w-5 h-5" />
+        </button>
       </div>
     </div>
   );

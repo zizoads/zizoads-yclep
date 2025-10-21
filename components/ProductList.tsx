@@ -7,10 +7,11 @@ interface ProductListProps {
   onStartAnalysis: (productId: string) => void;
   onViewResults: (product: Product) => void;
   onPublishProduct: (productId: string) => void;
+  onDeleteProduct: (product: Product) => void;
   isApiKeyConfigured: boolean;
 }
 
-const ProductList: React.FC<ProductListProps> = ({ products, onStartAnalysis, onViewResults, onPublishProduct, isApiKeyConfigured }) => {
+const ProductList: React.FC<ProductListProps> = ({ products, onStartAnalysis, onViewResults, onPublishProduct, onDeleteProduct, isApiKeyConfigured }) => {
   if (products.length === 0) {
     return null; // The setup guide will be shown instead from the Dashboard component
   }
@@ -26,6 +27,7 @@ const ProductList: React.FC<ProductListProps> = ({ products, onStartAnalysis, on
               onStartAnalysis={onStartAnalysis} 
               onViewResults={onViewResults} 
               onPublishProduct={onPublishProduct}
+              onDeleteProduct={onDeleteProduct}
               isApiKeyConfigured={isApiKeyConfigured}
           />
         ))}
