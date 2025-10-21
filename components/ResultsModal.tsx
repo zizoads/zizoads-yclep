@@ -3,6 +3,7 @@ import type { Product } from '../types';
 import AnalysisMetrics from './AnalysisMetrics';
 import ProductVerdict from './ProductVerdict';
 import ReviewScorecard from './ReviewScorecard';
+import CompetitorReport from './CompetitorReport';
 import XCircleIcon from './icons/XCircleIcon';
 import WrenchScrewdriverIcon from './icons/WrenchScrewdriverIcon';
 import ArrowPathIcon from './icons/ArrowPathIcon';
@@ -23,6 +24,7 @@ const ResultsModal: React.FC<ResultsModalProps> = ({ isOpen, onClose, product, o
   // Reset feedback when product changes
   useEffect(() => {
     setFeedback('');
+    setActiveTab('review');
   }, [product.id]);
 
   if (!isOpen || !product.analysisResult) return null;
@@ -52,7 +54,7 @@ const ResultsModal: React.FC<ResultsModalProps> = ({ isOpen, onClose, product, o
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl h-[90vh] flex flex-col">
+      <div className="bg-gray-800 rounded-lg shadow-xl w-full max-w-5xl h-[90vh] flex flex-col">
         <header className="p-4 flex items-center justify-between border-b border-gray-700">
           <div className="flex items-center space-x-3">
             <h2 className="text-xl font-bold text-white">{product.name}</h2>
@@ -71,7 +73,7 @@ const ResultsModal: React.FC<ResultsModalProps> = ({ isOpen, onClose, product, o
             <div className="space-y-4">
               <ReviewScorecard score={analysis.product_analysis?.overall_score ?? 0} />
               <AnalysisMetrics 
-                seoScore={analysis.content_generation?.seo_score ?? 0} 
+                seoScore={analysis.seo_metadata?.seo_score ?? 0} 
                 category={analysis.product_analysis?.category ?? 'N/A'}
               />
               <div className="pt-4 border-t border-gray-700">
@@ -113,6 +115,7 @@ const ResultsModal: React.FC<ResultsModalProps> = ({ isOpen, onClose, product, o
             <div className="p-4 border-b border-gray-700">
                 <div className="flex space-x-2">
                     <TabButton tabName="review" label="AI-Generated Review" />
+                    <TabButton tabName="competitors" label="Competitor & SEO Report" />
                     <TabButton tabName="preview" label="Landing Page Preview" />
                 </div>
             </div>
@@ -120,6 +123,14 @@ const ResultsModal: React.FC<ResultsModalProps> = ({ isOpen, onClose, product, o
                 {activeTab === 'review' && analysis.product_analysis && (
                     <div className="p-6 overflow-y-auto h-full">
                         <ProductVerdict analysis={analysis.product_analysis} />
+                    </div>
+                )}
+                {activeTab === 'competitors' && (
+                    <div className="p-6 overflow-y-auto h-full">
+                        <CompetitorReport
+                            competitorAnalysis={analysis.competitor_analysis}
+                            seoMetadata={analysis.seo_metadata}
+                        />
                     </div>
                 )}
                 {activeTab === 'preview' && (

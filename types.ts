@@ -6,6 +6,25 @@ export enum ProductAnalysisStatus {
   PUBLISHED = 'PUBLISHED',
 }
 
+export interface SeoMetadata {
+  title: string;
+  meta_description: string;
+  meta_keywords: string[];
+  seo_score: number;
+}
+
+export interface Competitor {
+  url: string;
+  title: string;
+  strengths: string[];
+}
+
+export interface CompetitorAnalysis {
+  top_competitors: Competitor[];
+  strategy_summary: string;
+  identified_keywords: string[];
+}
+
 export interface ProductAnalysis {
   category: string;
   target_audience: string[];
@@ -17,17 +36,14 @@ export interface ProductAnalysis {
   overall_score: number;
 }
 
-export interface ContentGeneration {
-  seo_score: number;
-}
-
 export interface FinalOutput {
   html_content: string;
 }
 
 export interface AnalysisResult {
   product_analysis: ProductAnalysis;
-  content_generation: ContentGeneration;
+  competitor_analysis: CompetitorAnalysis;
+  seo_metadata: SeoMetadata;
   final_output: FinalOutput;
 }
 
@@ -42,7 +58,7 @@ export interface Product {
   enhancementLoading?: boolean;
 }
 
-export type AgentName = 'ai_analysis' | 'ai_html_generation';
+export type AgentName = 'ai_competitor_analysis' | 'ai_content_strategy' | 'ai_html_generation';
 
 export interface AgentStatus {
     status: 'pending' | 'running' | 'completed' | 'failed';

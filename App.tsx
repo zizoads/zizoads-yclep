@@ -1,6 +1,6 @@
 import React from 'react';
 import { useState, useEffect, useCallback } from 'react';
-import type { Product, AnalysisStatus } from './types';
+import type { Product, AnalysisStatus, AgentName } from './types';
 import { ProductAnalysisStatus } from './types';
 import { runComprehensiveAnalysis, enhanceHtmlContent } from './services/geminiService';
 import Dashboard from './components/Dashboard';
@@ -124,23 +124,21 @@ const App: React.FC = () => {
       productId,
       productName: product.name,
       stages: {
-        'ai_analysis': { status: 'running' },
+        'ai_competitor_analysis': { status: 'running' },
+        'ai_content_strategy': { status: 'pending' },
         'ai_html_generation': { status: 'pending' },
       },
     };
     setCurrentAnalysis(analysisStatus);
     setAnalysisModalOpen(true);
 
-    const onProgress = (stage: 'ai_analysis' | 'ai_html_generation', status: 'running' | 'completed' | 'failed', error?: string) => {
+    const onProgress = (stage: AgentName, status: 'running' | 'completed' | 'failed', error?: string) => {
       setCurrentAnalysis(prev => {
         if (!prev) return null;
-        
-        const newStages = { ...prev.stages, [stage]: { status, error } };
-
-        if (stage === 'ai_analysis' && status === 'completed') {
-            newStages['ai_html_generation'] = { status: 'running' };
+        const newStages = JSON.parse(JSON.stringify(prev.stages));
+        if (newStages[stage].status !== 'failed') { // Don't overwrite a failed status unless it's another fail
+            newStages[stage] = { status, error };
         }
-        
         return { ...prev, stages: newStages };
       });
     };

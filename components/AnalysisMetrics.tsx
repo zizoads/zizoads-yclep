@@ -17,7 +17,7 @@ const AnalysisMetrics: React.FC<AnalysisMetricsProps> = ({ seoScore, category })
     <div>
         <h4 className="text-md font-semibold text-gray-300 mb-2">Metrics</h4>
         <div className="space-y-2">
-            <MetricItem label="Avg. SEO Score" value={seoScore} />
+            <MetricItem label="Est. SEO Score" value={seoScore} />
             <MetricItem label="AI-Detected Category" value={category} />
         </div>
     </div>

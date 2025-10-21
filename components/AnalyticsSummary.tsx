@@ -15,7 +15,8 @@ const AnalyticsSummary: React.FC<AnalyticsSummaryProps> = ({ products }) => {
   const avgSeoScore = completed > 0
     ? products
         .filter(p => p.analysisResult)
-        .reduce((acc, p) => acc + (p.analysisResult?.content_generation?.seo_score || 0), 0) / completed
+        // FIX: The `seo_score` is nested under `seo_metadata`, not `content_generation`.
+        .reduce((acc, p) => acc + (p.analysisResult?.seo_metadata?.seo_score || 0), 0) / completed
     : 0;
     
   const StatCard: React.FC<{ title: string; value: string; description: string }> = ({ title, value, description }) => (

@@ -1,0 +1,87 @@
+import React from 'react';
+import type { CompetitorAnalysis, SeoMetadata } from '../types';
+import CodeBracketIcon from './icons/CodeBracketIcon';
+import GlobeAltIcon from './icons/GlobeAltIcon';
+
+interface CompetitorReportProps {
+  competitorAnalysis: CompetitorAnalysis;
+  seoMetadata: SeoMetadata;
+}
+
+const InfoCard: React.FC<{ title: string; children: React.ReactNode; icon: React.ReactNode }> = ({ title, children, icon }) => (
+    <section className="bg-gray-800/50 p-6 rounded-lg border border-gray-700">
+        <h3 className="text-xl font-bold text-white mb-4 flex items-center">
+            <span className="text-indigo-400 mr-3">{icon}</span>
+            {title}
+        </h3>
+        {children}
+    </section>
+);
+
+const CompetitorReport: React.FC<CompetitorReportProps> = ({ competitorAnalysis, seoMetadata }) => {
+    
+    const copyToClipboard = (text: string) => {
+        navigator.clipboard.writeText(text).catch(err => console.error('Failed to copy text: ', err));
+    };
+
+    return (
+        <div className="space-y-8 text-gray-300">
+            <InfoCard title="SEO Metadata Strategy" icon={<CodeBracketIcon className="w-6 h-6" />}>
+                <div className="space-y-4">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-400">Meta Title</label>
+                        <div className="flex items-center mt-1">
+                            <input type="text" readOnly value={seoMetadata.title} className="flex-grow bg-gray-700 border border-gray-600 rounded-l-md shadow-sm py-2 px-3 text-white sm:text-sm" />
+                            <button onClick={() => copyToClipboard(seoMetadata.title)} className="px-3 py-2 bg-gray-600 hover:bg-gray-500 rounded-r-md text-sm font-medium">Copy</button>
+                        </div>
+                    </div>
+                     <div>
+                        <label className="block text-sm font-medium text-gray-400">Meta Description</label>
+                        <div className="flex items-start mt-1">
+                             <textarea readOnly rows={3} value={seoMetadata.meta_description} className="flex-grow bg-gray-700 border border-gray-600 rounded-l-md shadow-sm py-2 px-3 text-white sm:text-sm resize-none" />
+                             <button onClick={() => copyToClipboard(seoMetadata.meta_description)} className="px-3 py-2 h-full bg-gray-600 hover:bg-gray-500 rounded-r-md text-sm font-medium self-stretch">Copy</button>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 className="text-md font-semibold text-gray-200 mb-2">Identified Keywords</h4>
+                        <div className="flex flex-wrap gap-2">
+                            {competitorAnalysis.identified_keywords.map((keyword, index) => (
+                                <span key={index} className="bg-gray-700 text-indigo-300 text-sm font-medium px-3 py-1.5 rounded-full">
+                                    {keyword}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </InfoCard>
+
+            <InfoCard title="Competitor SERP Analysis" icon={<GlobeAltIcon className="w-6 h-6" />}>
+                <div className="space-y-6">
+                    <div>
+                        <h4 className="text-md font-semibold text-gray-200 mb-2">AI Strategy Summary</h4>
+                        <p className="bg-gray-900/50 p-4 rounded-md border-l-4 border-indigo-500 text-sm">{competitorAnalysis.strategy_summary}</p>
+                    </div>
+                    <div>
+                        <h4 className="text-md font-semibold text-gray-200 mb-3">Top Competitors</h4>
+                        <ul className="space-y-3">
+                            {competitorAnalysis.top_competitors.map((competitor, index) => (
+                                <li key={index} className="bg-gray-700/60 p-4 rounded-md">
+                                    <a href={competitor.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-400 hover:underline">{competitor.title}</a>
+                                    <p className="text-xs text-gray-500 truncate mt-1">{competitor.url}</p>
+                                    <div className="mt-2">
+                                        <p className="text-sm font-medium text-gray-300">Strengths:</p>
+                                        <ul className="list-disc list-inside text-sm mt-1 space-y-1">
+                                            {competitor.strengths.map((strength, sIndex) => <li key={sIndex}>{strength}</li>)}
+                                        </ul>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                </div>
+            </InfoCard>
+        </div>
+    );
+};
+
+export default CompetitorReport;

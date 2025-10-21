@@ -15,8 +15,7 @@ const getAiClient = () => {
     return ai;
 };
 
-
-const analysisSchema = {
+const mastermindSchema = {
     type: Type.OBJECT,
     properties: {
         product_analysis: {
@@ -28,58 +27,54 @@ const analysisSchema = {
                     items: { type: Type.STRING },
                     description: 'A list of target audiences, e.g., "Tech Enthusiasts", "Parents".'
                 },
-                key_features: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING },
-                    description: 'Bulleted list of key product features.'
-                },
-                pros: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING },
-                    description: 'Bulleted list of product pros.'
-                },
-                cons: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING },
-                    description: 'Bulleted list of product cons.'
-                },
-                summary: {
-                    type: Type.STRING,
-                    description: 'A concise summary of the product.'
-                },
-                verdict: {
-                    type: Type.STRING,
-                    description: 'A final verdict or recommendation.'
-                },
-                overall_score: {
-                    type: Type.NUMBER,
-                    description: 'An overall score out of 100.'
-                }
+                key_features: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Bulleted list of key product features.' },
+                pros: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Bulleted list of product pros.' },
+                cons: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Bulleted list of product cons.' },
+                summary: { type: Type.STRING, description: 'A concise summary of the product.' },
+                verdict: { type: Type.STRING, description: 'A final verdict or recommendation.' },
+                overall_score: { type: Type.NUMBER, description: 'An overall score out of 100.' }
             },
             required: ['category', 'target_audience', 'key_features', 'pros', 'cons', 'summary', 'verdict', 'overall_score']
-        }
-    }
-};
-
-
-const htmlGenerationSchema = {
-    type: Type.OBJECT,
-    properties: {
-        content_generation: {
+        },
+        competitor_analysis: {
             type: Type.OBJECT,
             properties: {
-                seo_score: { type: Type.NUMBER, description: 'An estimated SEO score for the generated HTML, from 0 to 100.' },
+                top_competitors: {
+                    type: Type.ARRAY,
+                    items: {
+                        type: Type.OBJECT,
+                        properties: {
+                            url: { type: Type.STRING, description: "The competitor's full URL." },
+                            title: { type: Type.STRING, description: "The competitor page's title." },
+                            strengths: { type: Type.ARRAY, items: { type: Type.STRING }, description: "A list of the competitor's key strengths." }
+                        },
+                        required: ['url', 'title', 'strengths']
+                    }
+                },
+                strategy_summary: { type: Type.STRING, description: 'A summary of competitor strategies and how to outperform them.' },
+                identified_keywords: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Primary and LSI keywords identified from competitor analysis.' }
             },
-            required: ['seo_score']
+            required: ['top_competitors', 'strategy_summary', 'identified_keywords']
+        },
+        seo_metadata: {
+            type: Type.OBJECT,
+            properties: {
+                title: { type: Type.STRING, description: 'An SEO-optimized title tag for the landing page (max 60 characters).' },
+                meta_description: { type: Type.STRING, description: 'An SEO-optimized meta description (max 160 characters).' },
+                meta_keywords: { type: Type.ARRAY, items: { type: Type.STRING }, description: "A list of relevant meta keywords." },
+                seo_score: { type: Type.NUMBER, description: 'An estimated SEO score for the generated content, from 0 to 100.' }
+            },
+            required: ['title', 'meta_description', 'meta_keywords', 'seo_score']
         },
         final_output: {
             type: Type.OBJECT,
             properties: {
-                html_content: { type: Type.STRING, description: 'The full HTML content for a product landing page, including TailwindCSS classes for styling.' },
+                html_content: { type: Type.STRING, description: 'The full, "humanized", SEO-optimized HTML content for a product landing page, including TailwindCSS classes for styling.' }
             },
             required: ['html_content']
         }
-    }
+    },
+    required: ['product_analysis', 'competitor_analysis', 'seo_metadata', 'final_output']
 };
 
 const enhancementSchema = {
@@ -98,87 +93,74 @@ export const runComprehensiveAnalysis = async (
   affiliateUrl: string,
   onProgress: (stage: AgentName, status: 'running' | 'completed' | 'failed', error?: string) => void
 ): Promise<AnalysisResult> => {
-  let structuredData: any;
-
   try {
-    const aiClient = getAiClient(); // Get or create the client instance here
+    const aiClient = getAiClient(); 
 
-    // Stage 1: AI Analysis
-    onProgress('ai_analysis', 'running');
-    
-    const analysisPrompt = `
-        Analyze the product "${productName}". 
-        Use the information from the URL: ${affiliateUrl} and your general knowledge.
-        Provide a detailed analysis based on the provided JSON schema.
-        Focus on creating a structured breakdown of the product's features, pros, cons, and target audience.
+    onProgress('ai_competitor_analysis', 'running');
+
+    const mastermindPrompt = `
+        You are the "Yclep Mastermind," an advanced AI specializing in affiliate marketing, SEO, and content strategy. Your task is to perform a comprehensive, multi-step analysis for the product "${productName}" and generate a complete, market-beating affiliate review page.
+
+        **Product URL:** ${affiliateUrl}
+
+        **Your Process:**
+
+        1.  **Competitor SERP Analysis (Using Google Search Tool):**
+            *   Identify the top 3-5 ranking organic competitors for the main keyword "${productName}".
+            *   Analyze their pages to identify: their main selling points, content structure, common keywords, and overall strengths (e.g., "Good use of visuals", "Strong customer testimonials").
+            *   Populate the \`competitor_analysis\` section of the JSON output with this data.
+
+        2.  **Product & SEO Strategy:**
+            *   Based on the product URL and your competitor research, perform a deep analysis of the product itself: its category, audience, features, pros, and cons.
+            *   Synthesize a strategy summary describing how our new page can outperform the competition.
+            *   Create compelling, SEO-optimized metadata (title, meta description, keywords) designed to achieve a high click-through rate on SERPs.
+            *   Populate the \`product_analysis\` and \`seo_metadata\` sections.
+
+        3.  **Humanized Content & HTML Generation:**
+            *   Write all content in a natural, engaging, and persuasive "human" tone. Avoid jargon and robotic phrasing. Use storytelling and address the user's needs directly.
+            *   Generate a complete, visually appealing, and SEO-optimized HTML landing page using this "humanized" content.
+            *   The HTML must be a single, self-contained document using TailwindCSS for all styling (include the CDN script in the <head>).
+            *   The page structure should be logical and user-friendly, including a hero section, feature breakdown, pros/cons, a strong verdict, and a clear call-to-action button linking to the affiliate URL: ${affiliateUrl}.
+            *   Populate the \`final_output\` section.
+
+        Strictly adhere to the provided JSON schema for your entire response.
     `;
     
+    // FIX: `tools` must be inside the `config` object. `responseMimeType` and `responseSchema` are not allowed when using the `googleSearch` tool.
     const analysisResponse = await aiClient.models.generateContent({
         model: 'gemini-2.5-pro',
-        contents: analysisPrompt,
+        contents: mastermindPrompt,
         config: {
-            responseMimeType: 'application/json',
-            responseSchema: analysisSchema
+            tools: [{googleSearch: {}}],
         }
     });
 
+    onProgress('ai_competitor_analysis', 'completed');
+    onProgress('ai_content_strategy', 'running');
+
+    let fullResult: AnalysisResult;
     try {
-        const analysisJsonText = analysisResponse.text.trim();
-        if (!analysisJsonText) throw new Error("AI analysis returned an empty response.");
-        structuredData = JSON.parse(analysisJsonText);
+        const jsonText = analysisResponse.text.trim();
+        if (!jsonText) throw new Error("AI analysis returned an empty response.");
+        fullResult = JSON.parse(jsonText);
     } catch (e) {
+        onProgress('ai_content_strategy', 'failed', "Failed to parse AI response.");
         throw new Error("Failed to parse structured data from AI response.");
     }
     
-    onProgress('ai_analysis', 'completed');
-
-    // Stage 2: AI HTML Generation
+    onProgress('ai_content_strategy', 'completed');
     onProgress('ai_html_generation', 'running');
-    
-    const htmlPrompt = `
-        Based on the following product analysis JSON, generate a visually appealing and SEO-optimized HTML landing page.
-        The HTML should use TailwindCSS for styling and be a complete, self-contained document including <!DOCTYPE html>, <html>, <head>, and <body> tags.
-        The <head> must include a <script> tag to load TailwindCSS: <script src="https://cdn.tailwindcss.com"></script>.
-        The page should be modern, clean, and engaging. Include sections for features, pros and cons, a final verdict, and a clear call-to-action button linking to this affiliate URL: ${affiliateUrl}.
-        Return the result in the specified JSON format.
-        
-        Product Analysis Data:
-        ${JSON.stringify(structuredData, null, 2)}
-    `;
-
-    const htmlResponse = await aiClient.models.generateContent({
-        model: 'gemini-2.5-pro',
-        contents: htmlPrompt,
-        config: {
-            responseMimeType: 'application/json',
-            responseSchema: htmlGenerationSchema
-        }
-    });
-
-    let htmlResult: any;
-    try {
-        const htmlJsonText = htmlResponse.text.trim();
-        if (!htmlJsonText) throw new Error("AI HTML generation returned an empty response.");
-        htmlResult = JSON.parse(htmlJsonText);
-    } catch(e) {
-        throw new Error("Failed to parse HTML content from AI response.");
-    }
-
+    // Simulate final step as parsing is instant
     onProgress('ai_html_generation', 'completed');
 
-    const finalResult: AnalysisResult = {
-        product_analysis: structuredData.product_analysis,
-        content_generation: htmlResult.content_generation,
-        final_output: htmlResult.final_output,
-    };
-
-    return finalResult;
+    return fullResult;
   } catch (error) {
     console.error('Gemini analysis failed:', error);
     const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
-    // Determine which stage failed. If structuredData is not available, it must be the first one.
-    const failedStage = !structuredData ? 'ai_analysis' : 'ai_html_generation';
-    onProgress(failedStage, 'failed', errorMessage);
+    // This will mark the currently running or last pending stage as failed.
+    onProgress('ai_competitor_analysis', 'failed', errorMessage);
+    onProgress('ai_content_strategy', 'failed', errorMessage);
+    onProgress('ai_html_generation', 'failed', errorMessage);
     throw error;
   }
 };
@@ -201,6 +183,9 @@ export const enhanceHtmlContent = async (
 
       Original Product Analysis Data (for context):
       ${JSON.stringify(analysisData.product_analysis, null, 2)}
+      
+      Original Competitor Analysis (for context):
+      ${JSON.stringify(analysisData.competitor_analysis, null, 2)}
 
       Original HTML Content:
       \`\`\`html
@@ -209,6 +194,7 @@ export const enhanceHtmlContent = async (
 
       Your task is to revise the original HTML content based on the user's feedback.
       - Incorporate the requested changes while maintaining the overall structure and style.
+      - Leverage the competitor analysis to inform your design choices if relevant to the feedback.
       - Ensure the output is a single, complete HTML document with TailwindCSS.
       - Return the result in the specified JSON format, containing only the new HTML.
     `;

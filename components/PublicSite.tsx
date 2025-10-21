@@ -53,7 +53,8 @@ const PublicSite: React.FC<PublicSiteProps> = ({ products, route, isAdmin }) => 
 
   // Determine featured products (top 3 by SEO score)
   const featuredProducts = [...products]
-    .sort((a, b) => (b.analysisResult?.content_generation?.seo_score ?? 0) - (a.analysisResult?.content_generation?.seo_score ?? 0))
+    // FIX: The `seo_score` is nested under `seo_metadata`, not `content_generation`.
+    .sort((a, b) => (b.analysisResult?.seo_metadata?.seo_score ?? 0) - (a.analysisResult?.seo_metadata?.seo_score ?? 0))
     .slice(0, 3);
 
 
