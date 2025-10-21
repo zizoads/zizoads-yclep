@@ -46,29 +46,42 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
     
     /**
      * Ensures the AI service is connected by checking for a selected API key.
-     * If no key is selected, it prompts the user to choose one.
-     * This provides a seamless, on-demand connection experience.
+     * If no key is selected, it prompts the user and then polls until the key is confirmed.
      * @returns {Promise<boolean>} - True if the service is ready, false otherwise.
      */
     const ensureAiServiceConnected = async (): Promise<boolean> => {
-        // In environments without the aistudio helper, assume the key is in .env
-        // and let the service call handle any potential errors.
         if (!window.aistudio) {
+            console.warn("AI Studio environment not detected. Assuming API_KEY is set via environment variables.");
             return true;
         }
+
         try {
-            // If a key is already selected, we're good to go.
             if (await window.aistudio.hasSelectedApiKey()) {
                 return true;
             }
-            // If not, open the key selection dialog.
+
             await window.aistudio.openSelectKey();
-            // We assume success after the dialog is opened to avoid race conditions.
-            // If the user cancels, the subsequent AI call will fail, which is expected behavior.
-            return true;
+
+            // Poll to wait for the key to become available after selection.
+            // This is the definitive fix for the race condition.
+            const maxWaitTime = 15000; // 15 seconds timeout
+            const pollInterval = 500; // 0.5 seconds
+            let timeWaited = 0;
+
+            while (timeWaited < maxWaitTime) {
+                if (await window.aistudio.hasSelectedApiKey()) {
+                    return true; // Key is ready!
+                }
+                await new Promise(resolve => setTimeout(resolve, pollInterval));
+                timeWaited += pollInterval;
+            }
+
+            throw new Error("API key selection timed out.");
+
         } catch (e) {
-            console.error("Error checking or selecting AI service key:", e);
-            showNotification('Failed to configure AI service. Please try again.', 'error');
+            console.error("Error connecting to AI service:", e);
+            const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
+            showNotification(`Failed to connect AI service: ${errorMessage}`, 'error');
             return false;
         }
     };
