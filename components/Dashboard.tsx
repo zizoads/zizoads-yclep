@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
-// Fix: Import AIStudio from types.ts to resolve global type conflicts.
-import type { Product, AnalysisStatus, AgentName, ConfirmedAction, AIStudio } from '../types';
+// Fix: AIStudio types are now globally defined in types.ts to resolve conflicts.
+import type { Product, AnalysisStatus, AgentName, ConfirmedAction } from '../types';
 import { ProductAnalysisStatus } from '../types';
 import Header from './Header';
 import AnalyticsSummary from './AnalyticsSummary';
@@ -37,18 +37,18 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [currentAnalysis, setCurrentAnalysis] = useState<AnalysisStatus | null>(null);
   const [actionType, setActionType] = useState<ConfirmedAction | null>(null);
-  const [isApiKeyConfigured, setIsApiKeyConfigured] = useState(false);
+  const [isAiServiceConnected, setIsAiServiceConnected] = useState(false);
 
   useEffect(() => {
-    const checkApiKey = async () => {
+    const checkAiServiceConnection = async () => {
         if (window.aistudio) {
             const hasKey = await window.aistudio.hasSelectedApiKey();
-            setIsApiKeyConfigured(hasKey);
+            setIsAiServiceConnected(hasKey);
         }
     };
-    checkApiKey();
+    checkAiServiceConnection();
     // Poll to check for key selection, as the promise might not resolve instantly
-    const interval = setInterval(checkApiKey, 2000); 
+    const interval = setInterval(checkAiServiceConnection, 2000); 
     return () => clearInterval(interval);
   }, []);
 
@@ -110,8 +110,8 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         
         // If the API key is invalid, reset the configuration state to re-show the warning
-        if (errorMessage.includes('API key not valid') || errorMessage.includes('Requested entity was not found')) {
-            setIsApiKeyConfigured(false);
+        if (errorMessage.includes('Project Key is invalid') || errorMessage.includes('Requested entity was not found')) {
+            setIsAiServiceConnected(false);
             showNotification('The selected Project Key is invalid or lacks permissions. Please select a valid key to connect the AI service.', 'error');
         } else {
             showNotification(`Analysis failed for "${productName}": ${errorMessage}`, 'error');
@@ -155,7 +155,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
           await window.aistudio.openSelectKey();
           // Assume the user selected a key and re-check
           const hasKey = await window.aistudio.hasSelectedApiKey();
-          setIsApiKeyConfigured(hasKey);
+          setIsAiServiceConnected(hasKey);
       }
   };
 
@@ -202,12 +202,12 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
         
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-1">
-             {!isApiKeyConfigured && (
+             {!isAiServiceConnected && (
                 <div className="mb-6">
                     <ApiKeyWarning onSelectKey={handleSelectKey} />
                 </div>
             )}
-            <ProductForm onAddProduct={handleAddProduct} isApiKeyConfigured={isApiKeyConfigured} />
+            <ProductForm onAddProduct={handleAddProduct} isAiServiceConnected={isAiServiceConnected} />
           </div>
           <div className="lg:col-span-2">
             <div className="mb-4">

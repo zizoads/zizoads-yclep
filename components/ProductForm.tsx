@@ -3,10 +3,10 @@ import { useState } from 'react';
 
 interface ProductFormProps {
   onAddProduct: (productName: string, affiliateUrl: string) => void;
-  isApiKeyConfigured: boolean;
+  isAiServiceConnected: boolean;
 }
 
-const ProductForm: React.FC<ProductFormProps> = ({ onAddProduct, isApiKeyConfigured }) => {
+const ProductForm: React.FC<ProductFormProps> = ({ onAddProduct, isAiServiceConnected }) => {
   const [productName, setProductName] = useState('');
   const [affiliateUrl, setAffiliateUrl] = useState('');
 
@@ -49,9 +49,9 @@ const ProductForm: React.FC<ProductFormProps> = ({ onAddProduct, isApiKeyConfigu
         </div>
         <button
           type="submit"
-          disabled={!isApiKeyConfigured}
+          disabled={!isAiServiceConnected}
           className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-indigo-500 transition-colors duration-300 disabled:bg-gray-600 disabled:cursor-not-allowed"
-          title={!isApiKeyConfigured ? "Please connect the AI service to enable analysis" : "Start Mastermind analysis"}
+          title={!isAiServiceConnected ? "Please connect the AI service to enable analysis" : "Start Mastermind analysis"}
         >
           Add & Analyze
         </button>

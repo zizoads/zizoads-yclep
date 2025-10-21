@@ -82,15 +82,14 @@ export interface Product {
 export type SortOption = 'score' | 'name' | 'newest';
 export type ConfirmedAction = 'PUBLISH' | 'UNPUBLISH';
 
-// Fix: Moved AIStudio interface here to act as a single source of truth and resolve global declaration conflicts.
-export interface AIStudio {
-    hasSelectedApiKey: () => Promise<boolean>;
-    openSelectKey: () => Promise<void>;
-}
-
-// FIX: Added global window declaration to this file to serve as a single source of truth.
+// Fix: Moved AIStudio interface here and defined it globally to act as a single source of truth and resolve declaration conflicts.
 declare global {
+    interface AIStudio {
+        hasSelectedApiKey: () => Promise<boolean>;
+        openSelectKey: () => Promise<void>;
+    }
     interface Window {
-        aistudio: AIStudio;
+        // FIX: Made the 'aistudio' property optional to resolve a declaration conflict and align with runtime checks.
+        aistudio?: AIStudio;
     }
 }
