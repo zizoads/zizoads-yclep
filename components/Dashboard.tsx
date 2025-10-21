@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import type { Product, AnalysisStatus, ProductAnalysisStatus, AgentName, ConfirmedAction } from '../types';
+// FIX: Changed type-only import to allow ProductAnalysisStatus enum to be used as a value.
+import { type Product, type AnalysisStatus, ProductAnalysisStatus, type AgentName, type ConfirmedAction } from '../types';
 import { runComprehensiveAnalysis, enhanceHtmlContent } from '../services/geminiService';
 import { useNotification } from '../contexts/NotificationContext';
 import { ANALYSIS_STAGES } from '../constants';
@@ -14,7 +15,6 @@ import ResultsModal from './ResultsModal';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 import ActionConfirmationModal from './ActionConfirmationModal';
 import SetupGuide from './SetupGuide';
-import ApiKeyWarning from './ApiKeyWarning';
 
 interface DashboardProps {
   products: Product[];
@@ -44,34 +44,39 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
     const [productToConfirmAction, setProductToConfirmAction] = useState<Product | null>(null);
     const [actionToConfirm, setActionToConfirm] = useState<ConfirmedAction | null>(null);
     
-    const [hasApiKey, setHasApiKey] = useState(true); // Assume true initially
-
-    // Check for API key on mount and when opening modals that need it
-    useEffect(() => {
-        const checkApiKey = async () => {
-            if (window.aistudio) {
-                const keyStatus = await window.aistudio.hasSelectedApiKey();
-                setHasApiKey(keyStatus);
-            } else {
-                // If aistudio is not available, we might be in a dev environment
-                // where the key is in .env. We'll let the service throw the error.
-                setHasApiKey(true);
+    /**
+     * Ensures the AI service is connected by checking for a selected API key.
+     * If no key is selected, it prompts the user to choose one.
+     * This provides a seamless, on-demand connection experience.
+     * @returns {Promise<boolean>} - True if the service is ready, false otherwise.
+     */
+    const ensureAiServiceConnected = async (): Promise<boolean> => {
+        // In environments without the aistudio helper, assume the key is in .env
+        // and let the service call handle any potential errors.
+        if (!window.aistudio) {
+            return true;
+        }
+        try {
+            // If a key is already selected, we're good to go.
+            if (await window.aistudio.hasSelectedApiKey()) {
+                return true;
             }
-        };
-        checkApiKey();
-    }, []);
-
-    const handleSelectKey = async () => {
-        if (window.aistudio) {
+            // If not, open the key selection dialog.
             await window.aistudio.openSelectKey();
-            // Assume success after opening dialog to avoid race conditions
-            setHasApiKey(true);
+            // We assume success after the dialog is opened to avoid race conditions.
+            // If the user cancels, the subsequent AI call will fail, which is expected behavior.
+            return true;
+        } catch (e) {
+            console.error("Error checking or selecting AI service key:", e);
+            return false;
         }
     };
 
+
     const handleAddProduct = async (productName: string, productUrl: string) => {
-        if (!hasApiKey) {
-            showNotification('Please connect the AI service first.', 'error');
+        const isConnected = await ensureAiServiceConnected();
+        if (!isConnected) {
+            showNotification('AI service connection is required to analyze products.', 'error');
             return;
         }
 
@@ -79,7 +84,8 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
             id: `prod_${Date.now()}`,
             name: productName,
             url: productUrl,
-            status: 'ANALYZING',
+            // FIX: Replaced string literal with enum member to satisfy TypeScript type checking.
+            status: ProductAnalysisStatus.ANALYZING,
             analysisStatus: initialAnalysisStatus(productName)
         };
 
@@ -105,22 +111,33 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
         try {
             const result = await runComprehensiveAnalysis(productName, productUrl, onProgress);
             setProducts(prev => prev.map(p =>
-                p.id === newProduct.id ? { ...p, status: 'COMPLETED', analysisResult: result, category: result.product_analysis.category } : p
+                // FIX: Replaced string literal with enum member to satisfy TypeScript type checking.
+                p.id === newProduct.id ? { ...p, status: ProductAnalysisStatus.COMPLETED, analysisResult: result, category: result.product_analysis.category } : p
             ));
             showNotification(`Analysis for "${productName}" completed successfully!`, 'success');
             setTimeout(() => setIsAnalysisModalOpen(false), 2000); // Close modal after a delay
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : "An unknown error occurred during analysis.";
             setProducts(prev => prev.map(p =>
-                p.id === newProduct.id ? { ...p, status: 'FAILED' } : p
+                // FIX: Replaced string literal with enum member to satisfy TypeScript type checking.
+                p.id === newProduct.id ? { ...p, status: ProductAnalysisStatus.FAILED } : p
             ));
-            showNotification(`Analysis failed for "${productName}". Please check the details.`, 'error');
-            // Don't close modal on failure so user can see error
+            // The modal shows the detailed error, so a generic notification is sufficient here.
+            if (!errorMessage.includes("Project Key is invalid")) {
+               showNotification(`Analysis failed for "${productName}".`, 'error');
+            }
         }
     };
     
     const handleEnhanceProduct = async (product: Product, feedback: string) => {
         if (!product.analysisResult) return;
+
+        const isConnected = await ensureAiServiceConnected();
+        if (!isConnected) {
+            showNotification('AI service connection is required to enhance products.', 'error');
+            return;
+        }
+        
         setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: true } : p));
         setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, enhancementLoading: true } : prev);
 
@@ -172,7 +189,8 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
 
     const handleExecuteAction = () => {
         if (productToConfirmAction && actionToConfirm) {
-            const newStatus = actionToConfirm === 'PUBLISH' ? 'PUBLISHED' : 'COMPLETED';
+            // FIX: Replaced string literals with enum members to satisfy TypeScript type checking.
+            const newStatus = actionToConfirm === 'PUBLISH' ? ProductAnalysisStatus.PUBLISHED : ProductAnalysisStatus.COMPLETED;
             setProducts(products.map(p => p.id === productToConfirmAction.id ? { ...p, status: newStatus } : p));
             return `Product "${productToConfirmAction.name}" has been ${actionToConfirm.toLowerCase()}ed.`;
         }
@@ -192,8 +210,6 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
         <div className="min-h-screen flex flex-col">
             <Header publishedCount={publishedCount} />
             <main className="flex-grow container mx-auto px-4 md:px-8 py-8">
-                
-                {!hasApiKey && <div className="mb-6"><ApiKeyWarning onSelectKey={handleSelectKey} /></div>}
                 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
                     <div className="lg:col-span-2">
