@@ -11,6 +11,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import PublicSite from './components/PublicSite';
 
 const App: React.FC = () => {
+  const [hydrated, setHydrated] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isAnalysisModalOpen, setAnalysisModalOpen] = useState(false);
@@ -18,10 +19,9 @@ const App: React.FC = () => {
   const [currentAnalysis, setCurrentAnalysis] = useState<AnalysisStatus | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [productToAnalyze, setProductToAnalyze] = useState<string | null>(null);
-  const [route, setRoute] = useState(''); // Initialized as empty, will be set in useEffect
+  const [route, setRoute] = useState('');
 
-  // This consolidated useEffect handles all initial client-side logic
-  // that depends on the `window` or `localStorage` objects.
+  // This effect runs only once on the client to perform all browser-specific setup.
   useEffect(() => {
     // 1. Load products from localStorage
     try {
@@ -46,7 +46,6 @@ const App: React.FC = () => {
     if (params.get('admin') === 'true') {
         setIsAdmin(true);
         if (['', '#/', '#/site'].includes(window.location.hash)) {
-          // Redirect admin to dashboard if they land on the public site
           window.location.hash = '#/admin';
         }
     }
@@ -59,6 +58,9 @@ const App: React.FC = () => {
     handleHashChange(); // Set initial route
     window.addEventListener('hashchange', handleHashChange);
     
+    // 4. Signal that hydration is complete and the app can render.
+    setHydrated(true);
+
     // Cleanup listener on component unmount
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []); // Empty dependency array ensures this runs only once on mount in the client
@@ -66,17 +68,18 @@ const App: React.FC = () => {
 
   // Effect to sync products with localStorage whenever they change
   useEffect(() => {
-    // Avoids writing initial empty array to localStorage on first render
-    if (products.length > 0) {
-      try {
-          localStorage.setItem('yclepProducts', JSON.stringify(products));
-          const publishedProducts = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED);
-          localStorage.setItem('publishedProducts', JSON.stringify(publishedProducts));
-      } catch (error) {
-          console.error("Failed to save products to localStorage", error);
-      }
+    // Avoids writing to localStorage on first render before hydration
+    if (!hydrated) {
+        return;
     }
-  }, [products]);
+    try {
+        localStorage.setItem('yclepProducts', JSON.stringify(products));
+        const publishedProducts = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED);
+        localStorage.setItem('publishedProducts', JSON.stringify(publishedProducts));
+    } catch (error) {
+        console.error("Failed to save products to localStorage", error);
+    }
+  }, [products, hydrated]);
 
   const addProduct = useCallback((productName: string, affiliateUrl: string) => {
     const newProduct: Product = {
@@ -169,15 +172,16 @@ const App: React.FC = () => {
     setProducts(prev => prev.map(p => p.id === updatedProduct.id ? updatedProduct : p));
     setSelectedProduct(updatedProduct); // Keep the modal's view in sync
   }, []);
+  
+  // Render a blank screen or a loader until the app is hydrated on the client.
+  // This is the key to preventing build-time crashes.
+  if (!hydrated) {
+    return <div className="w-full h-screen bg-gray-900" />;
+  }
 
   const publishedProducts = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED);
 
   const renderContent = () => {
-    // Don't render anything until the route has been determined on the client
-    if (!route) {
-        return null; // Or a loading spinner
-    }
-
     if (isAdmin && route.startsWith('#/admin')) {
         return (
             <Dashboard 
