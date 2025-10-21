@@ -1,18 +1,20 @@
-import React, { useState, useMemo } from 'react';
-import type { Product, AnalysisStatus, AgentName, ConfirmedAction } from '../types';
-import { ProductAnalysisStatus } from '../types';
+import React, { useState, useEffect, useMemo } from 'react';
+import type { Product, AnalysisStatus, ProductAnalysisStatus, AgentName, ConfirmedAction } from '../types';
+import { runComprehensiveAnalysis, enhanceHtmlContent } from '../services/geminiService';
+import { useNotification } from '../contexts/NotificationContext';
+import { ANALYSIS_STAGES } from '../constants';
+
 import Header from './Header';
 import AnalyticsSummary from './AnalyticsSummary';
 import ProductForm from './ProductForm';
 import ProductList from './ProductList';
+import DashboardControls from './DashboardControls';
 import AnalysisModal from './AnalysisModal';
 import ResultsModal from './ResultsModal';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 import ActionConfirmationModal from './ActionConfirmationModal';
 import SetupGuide from './SetupGuide';
-import DashboardControls from './DashboardControls';
-import { useNotification } from '../contexts/NotificationContext';
-import { runComprehensiveAnalysis, enhanceHtmlContent } from '../services/geminiService';
+import ApiKeyWarning from './ApiKeyWarning';
 
 interface DashboardProps {
   products: Product[];
@@ -20,217 +22,249 @@ interface DashboardProps {
   publishedCount: number;
 }
 
+const initialAnalysisStatus = (productName: string): AnalysisStatus => ({
+    productName,
+    stages: ANALYSIS_STAGES.reduce((acc, stage) => {
+        acc[stage.agent] = { status: 'pending' };
+        return acc;
+    }, {} as Record<AgentName, { status: 'pending' | 'running' | 'completed' | 'failed', error?: string }>)
+});
+
+
 const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedCount }) => {
-  const { showNotification } = useNotification();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState<ProductAnalysisStatus | 'ALL'>('ALL');
-  
-  const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
-  const [isResultsModalOpen, setIsResultsModalOpen] = useState(false);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [isActionModalOpen, setIsActionModalOpen] = useState(false);
-  
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [currentAnalysis, setCurrentAnalysis] = useState<AnalysisStatus | null>(null);
-  const [actionType, setActionType] = useState<ConfirmedAction | null>(null);
+    const { showNotification } = useNotification();
+    const [searchTerm, setSearchTerm] = useState('');
+    const [filterStatus, setFilterStatus] = useState<ProductAnalysisStatus | 'ALL'>('ALL');
 
-  const handleProgressUpdate = (productId: string) => (stage: AgentName, status: 'running' | 'completed' | 'failed', error?: string) => {
-    setProducts(prev => prev.map(p => {
-      if (p.id === productId) {
-        const updatedStages = {
-          ...p.analysisStatus!.stages,
-          [stage]: { status, error }
+    const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
+    const [currentAnalysisStatus, setCurrentAnalysisStatus] = useState<AnalysisStatus | null>(null);
+
+    const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+    const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+    const [productToConfirmAction, setProductToConfirmAction] = useState<Product | null>(null);
+    const [actionToConfirm, setActionToConfirm] = useState<ConfirmedAction | null>(null);
+    
+    const [hasApiKey, setHasApiKey] = useState(true); // Assume true initially
+
+    // Check for API key on mount and when opening modals that need it
+    useEffect(() => {
+        const checkApiKey = async () => {
+            if (window.aistudio) {
+                const keyStatus = await window.aistudio.hasSelectedApiKey();
+                setHasApiKey(keyStatus);
+            } else {
+                // If aistudio is not available, we might be in a dev environment
+                // where the key is in .env. We'll let the service throw the error.
+                setHasApiKey(true);
+            }
         };
-        const updatedAnalysisStatus = { ...p.analysisStatus!, stages: updatedStages };
-        // Update the live modal state only if it's currently open for this product
-        if(isAnalysisModalOpen && currentAnalysis?.productName === p.name) {
-             setCurrentAnalysis(updatedAnalysisStatus);
-        }
-        return { ...p, analysisStatus: updatedAnalysisStatus };
-      }
-      return p;
-    }));
-  };
+        checkApiKey();
+    }, []);
 
-  const handleAddProduct = async (productName: string, affiliateUrl: string) => {
-    const newProduct: Product = {
-      id: `prod_${Date.now()}`,
-      name: productName,
-      url: affiliateUrl,
-      status: ProductAnalysisStatus.ANALYZING,
-      analysisStatus: {
-        productName: productName,
-        stages: {
-          ai_data_harvesting: { status: 'pending' },
-          ai_quality_filtering: { status: 'pending' },
-          ai_semantic_analysis: { status: 'pending' },
-          ai_html_generation: { status: 'pending' },
-        },
-      },
+    const handleSelectKey = async () => {
+        if (window.aistudio) {
+            await window.aistudio.openSelectKey();
+            // Assume success after opening dialog to avoid race conditions
+            setHasApiKey(true);
+        }
     };
 
-    setProducts(prev => [newProduct, ...prev]);
-    setCurrentAnalysis(newProduct.analysisStatus);
-    setIsAnalysisModalOpen(true);
+    const handleAddProduct = async (productName: string, productUrl: string) => {
+        if (!hasApiKey) {
+            showNotification('Please connect the AI service first.', 'error');
+            return;
+        }
+
+        const newProduct: Product = {
+            id: `prod_${Date.now()}`,
+            name: productName,
+            url: productUrl,
+            status: 'ANALYZING',
+            analysisStatus: initialAnalysisStatus(productName)
+        };
+
+        setProducts(prev => [newProduct, ...prev]);
+        setCurrentAnalysisStatus(newProduct.analysisStatus!);
+        setIsAnalysisModalOpen(true);
+
+        const onProgress = (stage: AgentName, status: 'running' | 'completed' | 'failed', error?: string) => {
+            setProducts(prev => prev.map(p => {
+                if (p.id === newProduct.id) {
+                    const newStages = { ...p.analysisStatus!.stages, [stage]: { status, error } };
+                    return { ...p, analysisStatus: { ...p.analysisStatus!, stages: newStages } };
+                }
+                return p;
+            }));
+            setCurrentAnalysisStatus(prev => {
+                if (!prev) return null;
+                const newStages = { ...prev.stages, [stage]: { status, error } };
+                return { ...prev, stages: newStages };
+            });
+        };
+
+        try {
+            const result = await runComprehensiveAnalysis(productName, productUrl, onProgress);
+            setProducts(prev => prev.map(p =>
+                p.id === newProduct.id ? { ...p, status: 'COMPLETED', analysisResult: result, category: result.product_analysis.category } : p
+            ));
+            showNotification(`Analysis for "${productName}" completed successfully!`, 'success');
+            setTimeout(() => setIsAnalysisModalOpen(false), 2000); // Close modal after a delay
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : "An unknown error occurred during analysis.";
+            setProducts(prev => prev.map(p =>
+                p.id === newProduct.id ? { ...p, status: 'FAILED' } : p
+            ));
+            showNotification(`Analysis failed for "${productName}". Please check the details.`, 'error');
+            // Don't close modal on failure so user can see error
+        }
+    };
     
-    try {
-        const result = await runComprehensiveAnalysis(
-            productName, 
-            affiliateUrl, 
-            handleProgressUpdate(newProduct.id)
-        );
+    const handleEnhanceProduct = async (product: Product, feedback: string) => {
+        if (!product.analysisResult) return;
+        setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: true } : p));
+        setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, enhancementLoading: true } : prev);
 
-        setProducts(prev => prev.map(p => p.id === newProduct.id ? { 
-            ...p, 
-            status: ProductAnalysisStatus.COMPLETED, 
-            analysisResult: result, 
-            category: result.product_analysis.category 
-        } : p));
-        showNotification(`Analysis for "${productName}" completed successfully!`, 'success');
-    } catch (error) {
-        console.error("Analysis error:", error);
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        
-        if (errorMessage.includes('Project Key is invalid') || errorMessage.includes('Requested entity was not found')) {
-            showNotification('The selected Project Key is invalid or lacks permissions. Please select a valid key to connect the AI service.', 'error');
-        } else {
-            showNotification(`Analysis failed for "${productName}": ${errorMessage}`, 'error');
+        try {
+            const newHtml = await enhanceHtmlContent(product.name, product.analysisResult, product.analysisResult.final_output.html_content, feedback);
+            
+            const updatedProduct: Product = {
+                ...product,
+                isEnhanced: true,
+                enhancementLoading: false,
+                analysisResult: {
+                    ...product.analysisResult,
+                    final_output: {
+                        ...product.analysisResult.final_output,
+                        html_content: newHtml,
+                    }
+                }
+            };
+
+            setProducts(prev => prev.map(p => p.id === product.id ? updatedProduct : p));
+            setSelectedProduct(updatedProduct);
+            showNotification(`"${product.name}" page has been successfully enhanced!`, 'success');
+
+        } catch (error) {
+            showNotification('Failed to enhance the page. Please try again.', 'error');
+             setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: false } : p));
+             setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, enhancementLoading: false } : prev);
         }
-        
-        setProducts(prev => prev.map(p => p.id === newProduct.id ? { ...p, status: ProductAnalysisStatus.FAILED } : p));
-    }
-  };
-  
-  const handleEnhanceProduct = async (product: Product, feedback: string) => {
-    setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: true } : p));
-    try {
-      if (!product.analysisResult) throw new Error("Analysis data is missing.");
+    };
 
-      const newHtml = await enhanceHtmlContent(
-        product.name,
-        product.analysisResult,
-        product.analysisResult.final_output.html_content,
-        feedback
-      );
-      
-      setProducts(prev => prev.map(p => p.id === product.id ? {
-        ...p,
-        isEnhanced: true,
-        enhancementLoading: false,
-        analysisResult: {
-          ...p.analysisResult!,
-          final_output: { html_content: newHtml }
+
+    const handleDelete = (product: Product) => {
+        setProductToDelete(product);
+    };
+
+    const handleConfirmDelete = () => {
+        if (productToDelete) {
+            setProducts(products.filter(p => p.id !== productToDelete.id));
+            setProductToDelete(null);
+            return `Product "${productToDelete.name}" has been deleted.`;
         }
-      } : p));
-      showNotification("Landing page has been successfully enhanced!", "success");
-    } catch (error) {
-       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-       showNotification(`Failed to enhance page: ${errorMessage}`, "error");
-       setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: false } : p));
-    }
-  };
-  
-  const filteredProducts = useMemo(() => {
-    return products.filter(p => {
-      const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesStatus = filterStatus === 'ALL' || p.status === filterStatus;
-      return matchesSearch && matchesStatus;
-    });
-  }, [products, searchTerm, filterStatus]);
+        return '';
+    };
+    
+    const handleConfirmAction = (product: Product, action: ConfirmedAction) => {
+        setProductToConfirmAction(product);
+        setActionToConfirm(action);
+    };
 
-  // Modal handlers
-  const openResults = (product: Product) => { setSelectedProduct(product); setIsResultsModalOpen(true); };
-  const closeResults = () => { setSelectedProduct(null); setIsResultsModalOpen(false); };
-  const openDelete = (product: Product) => { setSelectedProduct(product); setIsDeleteModalOpen(true); };
-  const closeDelete = () => { setSelectedProduct(null); setIsDeleteModalOpen(false); };
-  const openAction = (product: Product, type: ConfirmedAction) => { setSelectedProduct(product); setActionType(type); setIsActionModalOpen(true); };
-  const closeAction = () => { setSelectedProduct(null); setActionType(null); setIsActionModalOpen(false); };
+    const handleExecuteAction = () => {
+        if (productToConfirmAction && actionToConfirm) {
+            const newStatus = actionToConfirm === 'PUBLISH' ? 'PUBLISHED' : 'COMPLETED';
+            setProducts(products.map(p => p.id === productToConfirmAction.id ? { ...p, status: newStatus } : p));
+            return `Product "${productToConfirmAction.name}" has been ${actionToConfirm.toLowerCase()}ed.`;
+        }
+        return '';
+    };
 
-  const handleDeleteConfirm = () => {
-    if (!selectedProduct) return "";
-    setProducts(prev => prev.filter(p => p.id !== selectedProduct.id));
-    closeDelete();
-    return `Product "${selectedProduct.name}" deleted successfully.`;
-  };
-  
-  const handleActionConfirm = () => {
-    if (!selectedProduct || !actionType) return "";
-    const newStatus = actionType === 'PUBLISH' ? ProductAnalysisStatus.PUBLISHED : ProductAnalysisStatus.COMPLETED;
-    setProducts(prev => prev.map(p => p.id === selectedProduct.id ? { ...p, status: newStatus } : p));
-    // The modal handles closing itself on success.
-    return `Product "${selectedProduct.name}" has been ${actionType.toLowerCase()}ed.`;
-  };
+    const filteredProducts = useMemo(() => {
+        return products.filter(product => {
+            const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
+            const matchesStatus = filterStatus === 'ALL' || product.status === filterStatus;
+            return matchesSearch && matchesStatus;
+        });
+    }, [products, searchTerm, filterStatus]);
 
-  const handleProductUpdate = (updatedProduct: Product) => {
-    setProducts(prev => prev.map(p => p.id === updatedProduct.id ? updatedProduct : p));
-  };
 
-  return (
-    <div>
-      <Header publishedCount={publishedCount} />
-      <main className="container mx-auto p-4 md:p-8">
-        <AnalyticsSummary products={products} />
-        
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-1">
-            <ProductForm onAddProduct={handleAddProduct} />
-          </div>
-          <div className="lg:col-span-2">
-            <div className="mb-4">
-              <DashboardControls 
-                searchTerm={searchTerm}
-                setSearchTerm={setSearchTerm}
-                filterStatus={filterStatus}
-                setFilterStatus={setFilterStatus}
-              />
-            </div>
-            <ProductList 
-              products={filteredProducts} 
-              onViewResults={openResults} 
-              onDelete={openDelete}
-              onConfirmAction={openAction}
-            />
-          </div>
+    return (
+        <div className="min-h-screen flex flex-col">
+            <Header publishedCount={publishedCount} />
+            <main className="flex-grow container mx-auto px-4 md:px-8 py-8">
+                
+                {!hasApiKey && <div className="mb-6"><ApiKeyWarning onSelectKey={handleSelectKey} /></div>}
+                
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                    <div className="lg:col-span-2">
+                        <AnalyticsSummary products={products} />
+                    </div>
+                    <div>
+                        <ProductForm onAddProduct={handleAddProduct} />
+                    </div>
+                </div>
+
+                 <div className="mb-8">
+                     <SetupGuide />
+                 </div>
+
+                <div className="space-y-6">
+                    <DashboardControls
+                        searchTerm={searchTerm}
+                        setSearchTerm={setSearchTerm}
+                        filterStatus={filterStatus}
+                        setFilterStatus={setFilterStatus}
+                    />
+                    <ProductList
+                        products={filteredProducts}
+                        onViewResults={setSelectedProduct}
+                        onDelete={handleDelete}
+                        onConfirmAction={handleConfirmAction}
+                    />
+                </div>
+            </main>
+
+            {isAnalysisModalOpen && currentAnalysisStatus && (
+                <AnalysisModal
+                    isOpen={isAnalysisModalOpen}
+                    onClose={() => setIsAnalysisModalOpen(false)}
+                    analysisStatus={currentAnalysisStatus}
+                />
+            )}
+            
+            {selectedProduct && (
+                <ResultsModal
+                    isOpen={!!selectedProduct}
+                    onClose={() => setSelectedProduct(null)}
+                    product={selectedProduct}
+                    onProductUpdate={(updatedProduct) => {
+                         setProducts(products.map(p => p.id === updatedProduct.id ? updatedProduct : p));
+                    }}
+                    onEnhanceProduct={handleEnhanceProduct}
+                />
+            )}
+
+            {productToDelete && (
+                <DeleteConfirmationModal
+                    productName={productToDelete.name}
+                    onConfirm={handleConfirmDelete}
+                    onCancel={() => setProductToDelete(null)}
+                />
+            )}
+            
+            {productToConfirmAction && actionToConfirm && (
+                <ActionConfirmationModal
+                    product={productToConfirmAction}
+                    actionType={actionToConfirm}
+                    onConfirm={handleExecuteAction}
+                    onCancel={() => {
+                        setProductToConfirmAction(null);
+                        setActionToConfirm(null);
+                    }}
+                />
+            )}
         </div>
-        <div className="mt-8">
-          <SetupGuide />
-        </div>
-      </main>
-
-      {/* Modals */}
-      {isAnalysisModalOpen && currentAnalysis && (
-        <AnalysisModal 
-          isOpen={isAnalysisModalOpen}
-          onClose={() => setIsAnalysisModalOpen(false)}
-          analysisStatus={currentAnalysis}
-        />
-      )}
-      {isResultsModalOpen && selectedProduct && (
-        <ResultsModal
-          isOpen={isResultsModalOpen}
-          onClose={closeResults}
-          product={selectedProduct}
-          onProductUpdate={handleProductUpdate}
-          onEnhanceProduct={handleEnhanceProduct}
-        />
-      )}
-       {isDeleteModalOpen && selectedProduct && (
-        <DeleteConfirmationModal
-            productName={selectedProduct.name}
-            onConfirm={handleDeleteConfirm}
-            onCancel={closeDelete}
-        />
-      )}
-       {isActionModalOpen && selectedProduct && actionType && (
-        <ActionConfirmationModal
-            product={selectedProduct}
-            actionType={actionType}
-            onConfirm={handleActionConfirm}
-            onCancel={closeAction}
-        />
-      )}
-    </div>
-  );
+    );
 };
 
 export default Dashboard;
