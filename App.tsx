@@ -73,7 +73,10 @@ const App: React.FC = () => {
   return (
     <ErrorBoundary>
         <NotificationProvider>
-            <div className="bg-gray-900 text-gray-100 min-h-screen font-sans">
+            <div 
+              className="bg-gray-900 text-gray-100 min-h-screen font-sans"
+              style={{ background: 'radial-gradient(ellipse at top, #1f2937, #111827)'}}
+            >
                 {renderContent()}
                 <Notification />
             </div>

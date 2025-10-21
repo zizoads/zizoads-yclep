@@ -207,7 +207,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
                     <ApiKeyWarning onSelectKey={handleSelectKey} />
                 </div>
             )}
-            <ProductForm onAddProduct={handleAddProduct} isAiServiceConnected={isAiServiceConnected} />
+            <ProductForm onAddProduct={handleAddProduct} isAiServiceConnected={isAiServiceConnected} onSelectKey={handleSelectKey} />
           </div>
           <div className="lg:col-span-2">
             <div className="mb-4">

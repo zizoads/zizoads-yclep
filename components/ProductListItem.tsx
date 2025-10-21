@@ -16,7 +16,7 @@ interface ProductListItemProps {
 }
 
 const statusConfig = {
-    [ProductAnalysisStatus.PENDING]: { text: 'Pending', color: 'text-gray-400', bg: 'bg-gray-700' },
+    [ProductAnalysisStatus.PENDING]: { text: 'Pending', color: 'text-gray-400', bg: 'bg-gray-700/80' },
     [ProductAnalysisStatus.ANALYZING]: { text: 'Analyzing...', color: 'text-yellow-300', bg: 'bg-yellow-900/50' },
     [ProductAnalysisStatus.COMPLETED]: { text: 'Completed', color: 'text-green-300', bg: 'bg-green-900/50' },
     [ProductAnalysisStatus.FAILED]: { text: 'Failed', color: 'text-red-300', bg: 'bg-red-900/50' },
@@ -32,14 +32,14 @@ const ProductListItem: React.FC<ProductListItemProps> = ({ product, onViewResult
       onClick={onClick}
       title={label}
       disabled={disabled}
-      className={`p-2 rounded-md transition-colors ${className}`}
+      className={`p-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
     >
       {icon}
     </button>
   );
 
   return (
-    <div className="p-4 flex flex-col sm:flex-row items-center justify-between gap-4 hover:bg-gray-700/50 transition-colors">
+    <div className="bg-gray-900/50 p-4 rounded-lg flex flex-col sm:flex-row items-center justify-between gap-4 hover:bg-gray-700/50 transition-colors border border-transparent hover:border-indigo-500/30">
       <div className="flex-grow w-full sm:w-auto">
         <p className="font-semibold text-white">{product.name}</p>
         <a href={product.url} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-400 hover:underline truncate">
@@ -47,13 +47,13 @@ const ProductListItem: React.FC<ProductListItemProps> = ({ product, onViewResult
         </a>
       </div>
       <div className="flex items-center gap-4 w-full sm:w-auto justify-between">
-        <div className={`px-3 py-1 text-xs font-medium rounded-full ${color} ${bg} flex items-center`}>
+        <div className={`px-3 py-1 text-xs font-medium rounded-full ${color} ${bg} flex items-center min-w-[90px] justify-center`}>
           {product.status === ProductAnalysisStatus.ANALYZING && <ArrowPathIcon className="w-4 h-4 inline mr-1 animate-spin" />}
           {text}
         </div>
         <div className="flex items-center gap-2">
           {product.status === ProductAnalysisStatus.PENDING && (
-            <ActionButton onClick={() => {}} icon={<PlayCircleIcon className="w-5 h-5" />} label="Start Analysis (Not Implemented)" className="text-gray-400 bg-gray-600 cursor-not-allowed" disabled />
+            <ActionButton onClick={() => {}} icon={<PlayCircleIcon className="w-5 h-5" />} label="Start Analysis (Not Implemented)" className="text-gray-400 bg-gray-600" disabled />
           )}
 
           {isAnalyzed && (

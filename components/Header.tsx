@@ -8,7 +8,7 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ publishedCount }) => {
   return (
-    <header className="bg-gray-800/50 backdrop-blur-sm shadow-lg sticky top-0 z-10">
+    <header className="bg-gray-900/60 backdrop-blur-lg border-b border-white/10 sticky top-0 z-20">
       <div className="container mx-auto px-4 md:px-8 py-4 flex items-center justify-between">
         <div className="flex items-center space-x-3">
           <SparklesIcon className="w-8 h-8 text-indigo-400" />

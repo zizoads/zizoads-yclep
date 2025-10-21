@@ -12,12 +12,12 @@ interface ProductListProps {
 
 const ProductList: React.FC<ProductListProps> = ({ products, onViewResults, onDelete, onConfirmAction }) => {
   return (
-    <div className="bg-gray-800/50 rounded-lg shadow-lg">
-      <div className="p-4 border-b border-gray-700">
+    <div className="bg-gray-800/50 rounded-xl shadow-lg border border-white/10">
+      <div className="p-4 border-b border-white/10">
         <h3 className="text-xl font-semibold text-white">Product Pipeline</h3>
       </div>
       {products.length > 0 ? (
-        <div className="divide-y divide-gray-700">
+        <div className="p-4 space-y-3">
           {products.map(product => (
             <ProductListItem 
               key={product.id} 
