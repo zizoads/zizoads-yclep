@@ -1,8 +1,10 @@
 
 
+
+
 import React, { useState, useMemo } from 'react';
 import { type Product, type Article, type AnalysisStatus, ProductAnalysisStatus, type AgentName, type ConfirmedAction } from '../types';
-import { runComprehensiveAnalysis, enhanceHtmlContent, generateImprovementSuggestions } from '../services/geminiService';
+import { runComprehensiveAnalysis, enhanceHtmlContent, generateImprovementSuggestions, generateArticleImprovementSuggestions, enhanceArticleContent, enhanceArticleWithAllSuggestions } from '../services/geminiService';
 import { useNotification } from '../contexts/NotificationContext';
 import { ANALYSIS_STAGES } from '../constants';
 
@@ -19,6 +21,7 @@ import ActionConfirmationModal from './ActionConfirmationModal';
 import ContentHub from './ContentHub';
 import RocketLaunchIcon from './icons/RocketLaunchIcon';
 import NewspaperIcon from './icons/NewspaperIcon';
+import ArticlePreviewModal from './ArticlePreviewModal';
 
 interface DashboardProps {
   products: Product[];
@@ -47,6 +50,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, articles, 
     const [currentAnalysisStatus, setCurrentAnalysisStatus] = useState<AnalysisStatus | null>(null);
 
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+    const [articleToPreview, setArticleToPreview] = useState<Article | null>(null);
     const [initialModalTab, setInitialModalTab] = useState('review');
     const [productToDelete, setProductToDelete] = useState<Product | null>(null);
     const [productToConfirmAction, setProductToConfirmAction] = useState<Product | null>(null);
@@ -155,6 +159,99 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, articles, 
         }
     };
 
+    const handleGetArticleSuggestions = async (article: Article) => {
+        if (!article.analysisResult) return;
+        
+        setArticles(prev => prev.map(a => a.id === article.id ? { ...a, suggestionsLoading: true } : a));
+        if (articleToPreview?.id === article.id) {
+            setArticleToPreview(prev => prev ? { ...prev, suggestionsLoading: true } : null);
+        }
+
+        try {
+            const suggestions = await generateArticleImprovementSuggestions(article.analysisResult);
+            
+            const updatedArticle: Article = { ...article, suggestionsLoading: false, enhancementSuggestions: suggestions };
+
+            setArticles(prev => prev.map(a => a.id === article.id ? updatedArticle : a));
+            if (articleToPreview?.id === article.id) {
+                setArticleToPreview(updatedArticle);
+            }
+            showNotification(`Generated ${suggestions.length} new article suggestions!`, 'success');
+
+        } catch (error) {
+            showNotification('Failed to get article improvement suggestions.', 'error');
+            setArticles(prev => prev.map(a => a.id === article.id ? { ...a, suggestionsLoading: false } : a));
+            if (articleToPreview?.id === article.id) {
+                setArticleToPreview(prev => prev ? { ...prev, suggestionsLoading: false } : null);
+            }
+        }
+    };
+
+    const handleEnhanceArticle = async (article: Article, feedback: string) => {
+        if (!article.analysisResult) return;
+        
+        setArticles(prev => prev.map(a => a.id === article.id ? { ...a, enhancementLoading: true } : a));
+        if (articleToPreview?.id === article.id) {
+            setArticleToPreview(prev => prev ? { ...prev, enhancementLoading: true } : null);
+        }
+
+        try {
+            const newAnalysisResult = await enhanceArticleContent(article.analysisResult, feedback);
+            
+            const updatedArticle: Article = {
+                ...article,
+                enhancementLoading: false,
+                analysisResult: newAnalysisResult,
+            };
+
+            setArticles(prev => prev.map(a => a.id === article.id ? updatedArticle : a));
+             if (articleToPreview?.id === article.id) {
+                setArticleToPreview(updatedArticle);
+            }
+            showNotification(`Article "${newAnalysisResult.title}" has been successfully enhanced!`, 'success');
+
+        } catch (error) {
+            showNotification('Failed to enhance the article. Please try again.', 'error');
+            setArticles(prev => prev.map(a => a.id === article.id ? { ...a, enhancementLoading: false } : a));
+            if (articleToPreview?.id === article.id) {
+                setArticleToPreview(prev => prev ? { ...prev, enhancementLoading: false } : null);
+            }
+        }
+    };
+    
+    const handleEnhanceArticleWithAllSuggestions = async (article: Article) => {
+        if (!article.analysisResult || !article.enhancementSuggestions || article.enhancementSuggestions.length === 0) return;
+
+        setArticles(prev => prev.map(a => a.id === article.id ? { ...a, enhancementLoading: true } : a));
+        if (articleToPreview?.id === article.id) {
+            setArticleToPreview(prev => prev ? { ...prev, enhancementLoading: true } : null);
+        }
+
+        try {
+            const newAnalysisResult = await enhanceArticleWithAllSuggestions(article.analysisResult, article.enhancementSuggestions);
+            
+            const updatedArticle: Article = {
+                ...article,
+                enhancementLoading: false,
+                analysisResult: newAnalysisResult,
+                enhancementSuggestions: [], // Clear suggestions after applying them
+            };
+
+            setArticles(prev => prev.map(a => a.id === article.id ? updatedArticle : a));
+             if (articleToPreview?.id === article.id) {
+                setArticleToPreview(updatedArticle);
+            }
+            showNotification(`Article "${newAnalysisResult.title}" has been successfully enhanced with all suggestions!`, 'success');
+
+        } catch (error) {
+            showNotification('Failed to enhance the article with all suggestions. Please try again.', 'error');
+            setArticles(prev => prev.map(a => a.id === article.id ? { ...a, enhancementLoading: false } : a));
+            if (articleToPreview?.id === article.id) {
+                setArticleToPreview(prev => prev ? { ...prev, enhancementLoading: false } : null);
+            }
+        }
+    };
+
 
     const handleDelete = (product: Product) => {
         setProductToDelete(product);
@@ -252,6 +349,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, articles, 
                     <ContentHub 
                         articles={articles} 
                         setArticles={setArticles}
+                        onViewArticle={setArticleToPreview}
                     />
                 )}
 
@@ -282,6 +380,17 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, articles, 
                     onEnhanceProduct={handleEnhanceProduct}
                     onGetSuggestions={handleGetSuggestions}
                     initialTab={initialModalTab}
+                />
+            )}
+
+            {articleToPreview && (
+                <ArticlePreviewModal
+                    isOpen={!!articleToPreview}
+                    onClose={() => setArticleToPreview(null)}
+                    article={articleToPreview}
+                    onGetSuggestions={handleGetArticleSuggestions}
+                    onEnhanceArticle={handleEnhanceArticle}
+                    onEnhanceArticleWithAllSuggestions={handleEnhanceArticleWithAllSuggestions}
                 />
             )}
 

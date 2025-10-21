@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import type { Product, Article, SortOption } from '../types';
 import PublicHeader from './PublicHeader';
 import Hero from './Hero';
@@ -11,7 +11,11 @@ import ComparisonModal from './ComparisonModal';
 import TopRatedProduct from './TopRatedProduct';
 import BlogPage from './BlogPage';
 import ArticlePage from './ArticlePage';
+import AboutPage from './AboutPage';
+import ContactPage from './ContactPage';
+import PrivacyPage from './PrivacyPage';
 import { ArticleStatus } from '../types';
+import LatestArticles from './LatestArticles';
 
 interface PublicSiteProps {
   products: Product[];
@@ -26,9 +30,25 @@ const PublicSite: React.FC<PublicSiteProps> = ({ products, articles, route, isAd
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [compareList, setCompareList] = useState<Product[]>([]);
   const [showComparisonModal, setShowComparisonModal] = useState(false);
+  const [currentRoute, setCurrentRoute] = useState(route);
+  const [isAnimating, setIsAnimating] = useState(false);
 
-  const routeParts = route.split('/');
-  const isBlogPage = route.startsWith('#/site/blog');
+  useEffect(() => {
+    if (route !== currentRoute) {
+        setIsAnimating(true);
+        // Wait for animation to finish before changing the content
+        const timer = setTimeout(() => {
+            setCurrentRoute(route);
+            setIsAnimating(false);
+            window.scrollTo(0, 0); // Scroll to top on page change
+        }, 200); // Should be less than animation duration
+        return () => clearTimeout(timer);
+    }
+  }, [route, currentRoute]);
+
+
+  const routeParts = currentRoute.split('/');
+  const isBlogPage = currentRoute.startsWith('#/site/blog');
   const isArticlePage = isBlogPage && routeParts.length === 4;
   const articleId = isArticlePage ? routeParts[3] : null;
 
@@ -67,6 +87,8 @@ const PublicSite: React.FC<PublicSiteProps> = ({ products, articles, route, isAd
     if (products.length === 0) return null;
     return [...products].sort((a, b) => (b.analysisResult?.product_analysis.overall_score ?? 0) - (a.analysisResult?.product_analysis.overall_score ?? 0))[0];
   }, [products]);
+  
+  const publishedArticles = articles.filter(a => a.status === ArticleStatus.PUBLISHED);
 
   const handleToggleCompare = (product: Product) => {
     setCompareList(prev => {
@@ -93,48 +115,62 @@ const PublicSite: React.FC<PublicSiteProps> = ({ products, articles, route, isAd
   const renderPageContent = () => {
     if (isArticlePage) {
         const article = articles.find(a => a.id === articleId && a.status === ArticleStatus.PUBLISHED);
-        return article ? <ArticlePage article={article} allProducts={products} /> : <div>Article not found or not published.</div>;
+        return article ? <ArticlePage article={article} allProducts={products} /> : <div className="text-center py-20">Article not found or not published.</div>;
     }
     
-    if (isBlogPage) {
-        const publishedArticles = articles.filter(a => a.status === ArticleStatus.PUBLISHED);
-        return <BlogPage articles={publishedArticles} />;
-    }
+    switch (currentRoute) {
+        case '#/site/blog':
+            return <BlogPage articles={publishedArticles} />;
+        case '#/site/about':
+            return <AboutPage />;
+        case '#/site/contact':
+            return <ContactPage />;
+        case '#/site/privacy':
+            return <PrivacyPage />;
+        case '#/site':
+        default: // Homepage
+            return (
+                <>
+                    <Hero />
+                    <div className="container mx-auto p-4 md:p-8">
+                        {topRatedProduct && <TopRatedProduct product={topRatedProduct} />}
+                    </div>
 
-    // Homepage
-    return (
-        <>
-            <Hero />
-            <div className="container mx-auto p-4 md:p-8">
-                {topRatedProduct && <TopRatedProduct product={topRatedProduct} />}
-                <FilteringControls
-                    categories={categories}
-                    selectedCategory={selectedCategory}
-                    onCategoryChange={setSelectedCategory}
-                    sortOption={sortOption}
-                    onSortChange={setSortOption}
-                />
-                {selectedCategory !== 'all' && (
-                    <h2 className="text-2xl font-bold text-gray-900 mb-6 capitalize">
-                        Showing Products in: <span className="text-indigo-600">{selectedCategory}</span>
-                    </h2>
-                )}
-                <ProductGrid 
-                    products={filteredAndSortedProducts}
-                    onToggleCompare={handleToggleCompare}
-                    compareList={compareList}
-                />
-            </div>
-        </>
-    );
+                    <LatestArticles articles={publishedArticles} />
+
+                    <div className="container mx-auto p-4 md:p-8 mt-12">
+                        <div className="text-center mb-10">
+                            <h2 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
+                                All Product Reviews
+                            </h2>
+                            <p className="mt-4 text-lg leading-6 text-gray-600">Filter and sort to find the perfect product for you.</p>
+                        </div>
+                        <FilteringControls
+                            categories={categories}
+                            selectedCategory={selectedCategory}
+                            onCategoryChange={setSelectedCategory}
+                            sortOption={sortOption}
+                            onSortChange={setSortOption}
+                        />
+                        <ProductGrid 
+                            products={filteredAndSortedProducts}
+                            onToggleCompare={handleToggleCompare}
+                            compareList={compareList}
+                        />
+                    </div>
+                </>
+            );
+    }
   };
 
 
   return (
     <div className="flex flex-col min-h-screen bg-white">
-      <PublicHeader isAdmin={isAdmin} searchTerm={searchTerm} onSearchChange={setSearchTerm} />
+      <PublicHeader isAdmin={isAdmin} searchTerm={searchTerm} onSearchChange={setSearchTerm} route={currentRoute} />
       <main className="flex-grow">
-        {renderPageContent()}
+        <div className={!isAnimating ? 'page-transition' : ''}>
+          {renderPageContent()}
+        </div>
       </main>
       <PublicFooter />
       {compareList.length > 0 && (

@@ -29,7 +29,9 @@ export const NotificationStateContext = createContext<Notification | null>(null)
 
 export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const [notification, setNotification] = useState<Notification | null>(null);
-    const [timerId, setTimerId] = useState<NodeJS.Timeout | null>(null);
+    // FIX: Replaced `NodeJS.Timeout` with `number` for browser compatibility,
+    // as `window.setTimeout` returns a number.
+    const [timerId, setTimerId] = useState<number | null>(null);
 
     const showNotification = useCallback((message: string, type: NotificationType) => {
         // If there's an existing timer, clear it to show the new notification immediately

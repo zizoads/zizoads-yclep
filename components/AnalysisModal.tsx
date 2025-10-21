@@ -35,8 +35,10 @@ const AnalysisModal: React.FC<AnalysisModalProps> = ({ isOpen, onClose, analysis
 
   if (!isOpen && !show) return null;
 
-  const isCompleted = Object.values(analysisStatus.stages).every(s => s.status === 'completed');
-  const hasFailed = Object.values(analysisStatus.stages).some(s => s.status === 'failed');
+  // FIX: Explicitly type the parameter 's' as AgentStatus to resolve the 'unknown' type inference issue.
+  const isCompleted = Object.values(analysisStatus.stages).every((s: AgentStatus) => s.status === 'completed');
+  // FIX: Explicitly type the parameter 's' as AgentStatus to resolve the 'unknown' type inference issue.
+  const hasFailed = Object.values(analysisStatus.stages).some((s: AgentStatus) => s.status === 'failed');
   const runningStage = ANALYSIS_STAGES.find(({ agent }) => analysisStatus.stages[agent].status === 'running');
 
   return (

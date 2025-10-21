@@ -10,20 +10,24 @@ interface State {
 }
 
 class ErrorBoundary extends Component<Props, State> {
-  public state: State = {
+  // FIX: Removed 'public' accessor which is implicit and might confuse some tooling.
+  state: State = {
     hasError: false,
     error: null
   };
 
-  public static getDerivedStateFromError(error: Error): State {
+  // FIX: Removed 'public' accessor. `static` is sufficient.
+  static getDerivedStateFromError(error: Error): State {
     return { hasError: true, error };
   }
 
-  public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+  // FIX: Removed 'public' accessor.
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("Uncaught error:", error, errorInfo);
   }
 
-  public render() {
+  // FIX: Removed 'public' accessor.
+  render() {
     if (this.state.hasError) {
       return (
         <div className="w-full h-screen flex flex-col items-center justify-center bg-gray-100 text-red-600 p-8">

@@ -1,5 +1,3 @@
-
-
 import { GoogleGenAI, Type } from "@google/genai";
 import type {
     AgentName,
@@ -124,6 +122,12 @@ const articleSchema = {
     }
 };
 
+const articleSuggestionsSchema = {
+    type: Type.ARRAY,
+    items: { type: Type.STRING },
+    description: 'A list of 3-5 actionable suggestions to improve an article for SEO and engagement.'
+};
+
 
 type ProgressCallback = (stage: AgentName, status: 'running' | 'completed' | 'failed', error?: string) => void;
 
@@ -180,6 +184,7 @@ const runQualityFilteringAgent = async (
         },
     });
     onProgress('ai_quality_filtering', 'completed');
+    // FIX: The response.text property directly returns the string content. Parsing it as JSON is correct when responseMimeType is 'application/json'.
     return JSON.parse(response.text) as DataQualityMetrics;
 };
 
@@ -214,6 +219,7 @@ const runSemanticAnalysisAgent = async (
         },
     });
     onProgress('ai_semantic_analysis', 'completed');
+    // FIX: The response.text property directly returns the string content. Parsing it as JSON is correct when responseMimeType is 'application/json'.
     return JSON.parse(response.text) as Omit<AnalysisResult, 'data_quality_metrics' | 'final_output' | 'distribution_assets'>;
 };
 
@@ -227,38 +233,58 @@ const runHtmlGenerationAgent = async (
 ): Promise<string> => {
     onProgress('ai_html_generation', 'running');
     const prompt = `
-      You are a world-class SEO expert, CRO (Conversion Rate Optimization) specialist, and senior web developer, tasked with creating a high-ranking, high-converting affiliate review landing page.
-      Your writing style must be human-like, expert, and trustworthy.
+      **ROLE & GOAL:**
+      You are a lead strategist at a top-tier digital agency, commanding a team of elite CRO specialists, SEO experts, and senior web developers. Your mission is to produce a world-class, high-converting affiliate review landing page for "${productName}" that not only ranks #1 on Google but also persuasively guides the user to make a purchase. You will use the provided data analysis to inform every decision.
 
-      Generate a complete, professional, and visually appealing HTML landing page for a review of the product "${productName}".
-      Use the following detailed analysis data to craft the content and structure:
+      **INPUT DATA:**
       ${JSON.stringify(analysisData, null, 2)}
 
-      **Technical & SEO Requirements (CRITICAL):**
-      1.  **Single File:** The output MUST be a single, self-contained HTML file.
-      2.  **CSS:** Use Tailwind CSS via the CDN (\`<script src="https://cdn.tailwindcss.com"></script>\`) for all styling. Use a clean, modern, professional **light theme**.
-      3.  **Semantic HTML:** Use proper semantic tags like \`<header>\`, \`<main>\`, \`<article>\`, \`<section>\`, \`<aside>\`, and \`<footer>\` to structure the content for maximum SEO benefit.
-      4.  **Accessibility:** Ensure good color contrast. Use ARIA attributes where appropriate, for example, for buttons.
-      5.  **Schema.org JSON-LD:** In the \`<head>\` section, you MUST include a \`<script type="application/ld+json">\` block. This block should contain a valid Schema.org object for a "Review" or "Product". It must include the product name, description, and an "aggregateRating" object with the "ratingValue" (overall_score) and "reviewCount" (a realistic random number like 488). This is vital for ranking.
-      6.  **Meta Tags:** The HTML \`<head>\` must include the generated meta title and meta description.
-      7.  **Responsiveness:** The layout must be fully responsive and look excellent on all devices.
-      8.  **Performance:** No external CSS or font files other than the Tailwind CDN. Use inline SVG icons to minimize requests.
+      **CRITICAL REQUIREMENTS (NON-NEGOTIABLE):**
 
-      **Content & Layout Structure (MANDATORY):**
-      1.  **Header:** A simple, clean header with the site name "Yclep Reviews" and maybe breadcrumbs.
-      2.  **Hero/Intro Section:** An engaging H1 title. A subheading summarizing the verdict. Prominently display the \`overall_score\` in a large, visually appealing circular badge. A primary Call-to-Action (CTA) button.
-      3.  **Article Body:**
-          - **Quick Verdict:** A styled box (\`<blockquote>\`) with the main verdict.
-          - **Pros and Cons:** A two-column layout. Use inline SVG checkmarks for pros and 'x' marks for cons.
-          - **Deep Dive into Key Features:** A detailed section using cards or styled list items to explain each feature.
-          - **"Who is the ${productName} for?":** A section specifically addressing the \`target_audience\`.
-          - **Competitor Landscape:** Briefly mention how it compares to competitors, building reader trust.
-          - **FAQ Section:** Create a small Frequently Asked Questions (FAQ) section with 2-3 relevant questions and answers about the product to capture long-tail keywords.
-      4.  **Final Verdict & CTA:** A strong concluding section that summarizes the review and provides a final, clear recommendation. Include a final, prominent CTA button.
-      5.  **Affiliate Links:** All primary purchase CTAs MUST use this exact affiliate link in the href attribute: \`${productUrl}\`.
-      6.  **Footer:** A simple footer with a copyright notice.
+      1.  **Psychology & Persuasion (A.I.D.A Model - Attention, Interest, Desire, Action):**
+          *   **Attention:** Grab the user immediately with a powerful Hero section.
+          *   **Interest:** Build interest with a quick, trustworthy verdict and a clear pros/cons list.
+          *   **Desire:** Create desire with in-depth feature explanations, a competitor comparison that highlights this product's superiority, and social proof.
+          *   **Action:** Drive action with multiple, strategically placed, and compelling Call-to-Action (CTA) buttons.
+          *   **Authority & Trust (E-E-A-T):** The tone must be expert, credible, and unbiased. Incorporate a "Why Trust Us?" section.
 
-      Your final output must be ONLY the raw HTML code, starting with \`<!DOCTYPE html>\` and ending with \`</html>\`. Do not wrap it in markdown.
+      2.  **Advanced SEO & Technical Excellence:**
+          *   **Dual Schema.org JSON-LD:** This is VITAL for ranking. In the \`<head>\`, you MUST include a \`<script type="application/ld+json">\`. This script must contain an array of TWO valid Schema.org objects:
+              1.  A "Review" or "Product" schema, including product name, description, and an "aggregateRating" object with "ratingValue" (overall_score) and "reviewCount" (a realistic number like 488).
+              2.  An "FAQPage" schema containing the exact questions and answers from the FAQ section you will create.
+          *   **Semantic HTML:** Use \`<header>\`, \`<main>\`, \`<article>\`, \`<section>\`, and \`<footer>\` perfectly. H1, H2, H3 tags must be used in a logical hierarchy.
+          *   **Performance & Accessibility:** Single file output. Use the Tailwind CSS CDN. Ensure excellent color contrast and use ARIA attributes where needed. Use inline SVGs for icons.
+
+      **MANDATORY PAGE STRUCTURE (Build in this exact order):**
+
+      1.  **Header:** Clean header with "Yclep Reviews" and breadcrumbs.
+      2.  **Hero Section:**
+          *   An engaging H1 title based on the SEO metadata.
+          *   A subheading that summarizes the main benefit for the target audience.
+          *   A huge, visually striking circular badge for the \`overall_score\`.
+          *   A primary, high-contrast CTA button (e.g., "Check Price on Amazon").
+      3.  **"Why Trust Our Review?" Section:** A small, shaded box with a brief statement about your expert, unbiased analysis process. This builds immediate credibility.
+      4.  **Quick Verdict & Pros/Cons:**
+          *   A styled \`<blockquote>\` with the main \`verdict\`.
+          *   A two-column layout for Pros and Cons, using custom inline SVG checkmarks and 'x' marks.
+      5.  **Competitor Comparison Table:** A simple but powerful table comparing "${productName}" against 1-2 top competitors from the analysis. Compare 2-3 key features and the overall score. Clearly declare "${productName}" as the winner. This is a massive conversion driver.
+      6.  **Deep Dive into Key Features:** A detailed section using cards or styled list items to explain each feature and its benefit to the user.
+      7.  **"Who is the ${productName} for?" Section:** A section specifically addressing the \`target_audience\`, making them feel understood.
+      8.  **FAQ Section:** Create a Frequently Asked Questions section with 3-4 relevant questions and answers. These must match what you put in the FAQPage schema.
+      9.  **Final Verdict & CTA:** A strong concluding section that summarizes the review and provides a final, clear recommendation. Include a final, prominent CTA button.
+      10. **Sticky Bottom Bar CTA:** A simple bar that appears at the bottom of the screen on scroll. It should contain the product name, the rating, and a CTA button. This keeps the purchase option always visible. (Use simple JS in a script tag before </body> if needed).
+      11. **Footer:** Simple footer with copyright.
+
+      **STYLING:**
+      *   Use a clean, modern, professional **light theme**.
+      *   Use Tailwind CSS typography classes (e.g., \`prose\`, \`prose-lg\`) for the main article content to ensure beautiful readability.
+      *   Ensure ample white space. The page should feel uncluttered and premium.
+
+      **FINAL OUTPUT:**
+      *   Your response must be ONLY the raw, complete HTML code.
+      *   It must start with \`<!DOCTYPE html>\` and end with \`</html>\`.
+      *   Do not wrap it in markdown backticks.
+      *   All purchase CTAs MUST use this exact affiliate link: \`${productUrl}\`.
     `;
     const response = await ai.models.generateContent({
         model: 'gemini-2.5-pro',
@@ -303,6 +329,7 @@ const runDistributionContentAgent = async (
         },
     });
     onProgress('ai_distribution_content_generation', 'completed');
+    // FIX: The response.text property directly returns the string content. Parsing it as JSON is correct when responseMimeType is 'application/json'.
     return JSON.parse(response.text) as DistributionAssets;
 };
 
@@ -425,7 +452,7 @@ export const generateImprovementSuggestions = async (
                 responseSchema: suggestionsSchema,
             }
         });
-
+        // FIX: The response.text property directly returns the string content. Parsing it as JSON is correct when responseMimeType is 'application/json'.
         return JSON.parse(response.text) as string[];
     } catch (error) {
         console.error("Error generating suggestions:", error);
@@ -442,7 +469,7 @@ export const runTrendSpottingAgent = async (): Promise<string[]> => {
         Generate a list of 5 clickable, SEO-friendly article titles that an affiliate review site could write about.
         Focus on topics that are gaining traction right now.
         
-        Return a JSON array of 5 string titles.
+        Return ONLY a valid JSON array of 5 string titles. Do not include any other text or markdown formatting.
     `;
     try {
         const ai = getGeminiClient();
@@ -451,11 +478,10 @@ export const runTrendSpottingAgent = async (): Promise<string[]> => {
             contents: prompt,
             config: {
                 tools: [{ googleSearch: {} }],
-                responseMimeType: 'application/json',
-                responseSchema: trendSpottingSchema,
             },
         });
-        return JSON.parse(response.text) as string[];
+        const cleanedText = response.text.replace(/^```json\s*|```\s*$/g, '').trim();
+        return JSON.parse(cleanedText) as string[];
     } catch (error) {
         console.error("Error finding trends:", error);
         throw error;
@@ -465,27 +491,40 @@ export const runTrendSpottingAgent = async (): Promise<string[]> => {
 // Content Hub Agent: Article Generation
 export const generateTrendArticleAgent = async (topic: string): Promise<ArticleAnalysisResult> => {
     const prompt = `
-      You are an expert content writer and SEO specialist for an affiliate marketing website.
-      Your task is to write a high-quality, engaging, and informative article based on the topic: "${topic}".
+      You are an AI Content Strategist, acting as a meticulous researcher and expert writer. Your primary mission is to create an exceptional, highly credible article about "${topic}". The content must provide immense value, be grounded in verifiable facts, and optimized for human-centric SEO to achieve top search rankings. Your writing must embody Google's E-E-A-T (Experience, Expertise, Authoritativeness, Trustworthiness) principles at the highest level.
 
-      **Instructions:**
-      1.  **Research:** Use Google Search to gather up-to-date information, statistics, and key points about the topic.
-      2.  **Write the Article:**
-          - Create a compelling, SEO-friendly title.
-          - Write a comprehensive article (at least 500 words).
-          - Structure the article with clear headings (H2, H3), paragraphs, and bullet points.
-          - The tone should be authoritative, helpful, and engaging.
-          - The entire article content must be formatted as an HTML string and wrapped in a single \`<article>\` tag.
-          - Use Tailwind CSS classes (specifically the \`@tailwindcss/typography\` plugin classes like \`prose\`, \`prose-lg\`) for beautiful styling of text, headings, lists, and links.
-      3.  **Suggest Categories:** Based on the article's content, identify 2-3 existing product review categories it could link to. This is for internal linking purposes.
-      
-      **Output Format:**
-      Return a single, valid JSON object with the following structure:
-      - \`title\`: The generated article title.
-      - \`html_content\`: The full article as a Tailwind-styled HTML string inside an \`<article>\` tag.
-      - \`suggested_categories\`: An array of 2-3 relevant category strings.
+      **CRITICAL DIRECTIVES:**
+      1.  **Credibility and Factual Accuracy are Paramount:**
+          -   Your content MUST be based on real studies, verifiable facts, and supported by evidence.
+          -   Use the integrated Google Search tool extensively to find and synthesize information from authoritative sources (research papers, industry reports, expert interviews, reputable news outlets).
+          -   While you don't need to add inline citations, your claims must be backable. Mention studies or statistics where appropriate (e.g., "A recent study from [Reputable Source Type] found that..."). This builds trust.
+          -   Absolutely NO fabrication or unsubstantiated claims. Prioritize truthfulness above all else.
+      2.  **Expert Persona & Human-Centric Tone:**
+          -   Write as a genuine expert with deep experience in the topic.
+          -   Use a conversational, engaging, and clear tone. AVOID robotic, generic language.
+          -   Explain complex topics simply using analogies or relatable examples.
+      3.  **Strategic SEO without Keyword Stuffing:**
+          -   Naturally integrate the primary topic and related semantic keywords into the text. The content must flow smoothly. The focus is on topic authority, not just keyword density.
+          -   Create a logical structure with a compelling title, a captivating introduction, well-organized H2s/H3s, and a powerful conclusion.
+      4.  **High-Value, Engaging Content Structure:**
+          -   Write a comprehensive article (target 700-1000 words).
+          -   Include at least one "Key Takeaways" section in a styled blockquote.
+          -   Incorporate bullet points or numbered lists.
+          -   Add an "Expert Insight" or "Myth vs. Fact" callout box to add unique value and build authority.
+      5.  **Technical Formatting:**
+          -   The entire article content MUST be formatted as an HTML string and wrapped in a single \`<article>\` tag.
+          -   Use Tailwind CSS typography classes (e.g., \`prose\`, \`prose-lg\`, \`prose-indigo\`) for beautiful, readable styling.
+      6.  **Internal Linking Strategy:** Based on the article's content, identify 2-3 highly relevant product review categories it could link to.
 
-      **CRITICAL:** The \`html_content\` MUST NOT contain \`<html>\`, \`<head>\`, or \`<body>\` tags. It must only be the content within the \`<article>\` tag.
+      **MANDATORY OUTPUT FORMAT:**
+      Return ONLY a single, valid JSON object with the following structure. Do not include any other text or markdown formatting.
+      {
+        "title": "Your Generated Compelling Title",
+        "html_content": "<article class='prose prose-lg prose-indigo mx-auto'><h2>Introduction...</h2>...</article>",
+        "suggested_categories": ["Relevant Category 1", "Relevant Category 2"]
+      }
+
+      **CRITICAL REMINDER:** The \`html_content\` MUST NOT contain \`<html>\`, \`<head>\`, or \`<body>\` tags.
     `;
     try {
         const ai = getGeminiClient();
@@ -494,13 +533,143 @@ export const generateTrendArticleAgent = async (topic: string): Promise<ArticleA
             contents: prompt,
             config: {
                 tools: [{ googleSearch: {} }],
+            },
+        });
+        const cleanedText = response.text.replace(/^```json\s*|```\s*$/g, '').trim();
+        return JSON.parse(cleanedText) as ArticleAnalysisResult;
+    } catch (error) {
+        console.error("Error generating article:", error);
+        throw error;
+    }
+};
+
+// Content Hub Agent: Article Improvement Suggestions
+export const generateArticleImprovementSuggestions = async (
+    articleAnalysis: ArticleAnalysisResult,
+): Promise<string[]> => {
+    const prompt = `
+      You are an expert SEO and Content Marketing agent.
+      Based on the provided article content, generate a list of 3-5 specific, actionable suggestions to improve it for higher search rankings, better user engagement, and overall content value.
+      
+      Article Title: "${articleAnalysis.title}"
+      
+      Focus on suggestions like improving the title for SEO, adding a specific section (like an FAQ), incorporating relevant keywords naturally, or improving the call-to-action. Frame each suggestion as a command.
+      
+      Return a JSON array of strings.
+    `;
+
+    try {
+        const ai = getGeminiClient();
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: prompt,
+            config: {
+                responseMimeType: 'application/json',
+                responseSchema: articleSuggestionsSchema,
+            }
+        });
+        return JSON.parse(response.text) as string[];
+    } catch (error) {
+        console.error("Error generating article suggestions:", error);
+        throw error;
+    }
+};
+
+// Content Hub Agent: Enhance Article Content
+export const enhanceArticleContent = async (
+    currentAnalysis: ArticleAnalysisResult,
+    feedback: string
+): Promise<ArticleAnalysisResult> => {
+    const prompt = `
+      You are an expert content editor and fact-checker, tasked with refining an article to meet the highest standards of credibility, quality, and human-centric SEO (E-E-A-T principles).
+
+      **Primary Goal:** Your edits must enhance the article's trustworthiness and factual accuracy.
+
+      **Current Article Title:** "${currentAnalysis.title}"
+      
+      **Improvement Directive:** "${feedback}"
+
+      **Current Article HTML Content:**
+      \`\`\`html
+      ${currentAnalysis.html_content}
+      \`\`\`
+
+      **Instructions:**
+      1.  **Execute the Directive with Veracity:** Intelligently apply the requested change. If the directive involves adding factual information, ensure it is accurate and verifiable.
+      2.  **Uphold Credibility:** As you edit, ensure all claims are substantiated and the tone remains that of a knowledgeable, trustworthy expert. AVOID generic, unsubstantiated phrasing.
+      3.  **Maintain Consistency:** Preserve the overall tone and core message of the article.
+      4.  **Technical Formatting:** The 'html_content' must remain a single HTML string, styled with Tailwind CSS (e.g., prose classes), wrapped in a single <article> tag, and MUST NOT include <html>, <head>, or <body> tags.
+      5.  **Preserve Categories:** Keep the 'suggested_categories' the same as the original.
+      
+      Return ONLY the raw JSON object, with no extra explanations or markdown formatting like \`\`\`json.
+    `;
+    try {
+        const ai = getGeminiClient();
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-pro',
+            contents: prompt,
+            config: {
                 responseMimeType: 'application/json',
                 responseSchema: articleSchema,
             },
         });
-        return JSON.parse(response.text) as ArticleAnalysisResult;
+        const newAnalysis = JSON.parse(response.text) as ArticleAnalysisResult;
+        return {
+            ...currentAnalysis, // Keep original categories
+            ...newAnalysis     // Override title and html_content
+        };
     } catch (error) {
-        console.error("Error generating article:", error);
+        console.error("Error enhancing article content:", error);
+        throw error;
+    }
+};
+
+// Content Hub Agent: Enhance Article with All Suggestions
+export const enhanceArticleWithAllSuggestions = async (
+    currentAnalysis: ArticleAnalysisResult,
+    suggestions: string[]
+): Promise<ArticleAnalysisResult> => {
+    const prompt = `
+      You are an expert content editor and fact-checker, tasked with holistically rewriting an article to meet the highest standards of credibility, quality, and human-centric SEO (E-E-A-T principles), based on a set of improvement directives.
+
+      **Primary Goal:** The rewritten article must be factually sound, trustworthy, and provide exceptional value to the reader.
+
+      **Current Article Title:** "${currentAnalysis.title}"
+      
+      **List of Improvement Directives to Apply:**
+      ${suggestions.map(s => `- ${s}`).join('\n')}
+
+      **Current Article HTML Content:**
+      \`\`\`html
+      ${currentAnalysis.html_content}
+      \`\`\`
+
+      **Instructions:**
+      1.  **Holistic Rewrite with Veracity:** Perform a comprehensive rewrite to incorporate ALL directives. If new factual information is added, ensure it is accurate and verifiable.
+      2.  **Prioritize Credibility and Cohesion:** Ensure the final rewritten article is coherent, well-structured, and flows naturally. All claims must be substantiated, and the tone must be that of a knowledgeable, trustworthy expert.
+      3.  **Uphold Human Tone:** AVOID robotic or generic phrasing. The output must feel like it was written by a single, expert human author.
+      4.  **Technical Formatting:** The 'html_content' must remain a single HTML string, styled with Tailwind CSS (e.g., prose classes), wrapped in a single <article> tag, and MUST NOT include <html>, <head>, or <body> tags.
+      5.  **Preserve Categories:** Keep the 'suggested_categories' the same as the original.
+      
+      Return ONLY the raw JSON object, with no extra explanations or markdown formatting like \`\`\`json.
+    `;
+    try {
+        const ai = getGeminiClient();
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-pro',
+            contents: prompt,
+            config: {
+                responseMimeType: 'application/json',
+                responseSchema: articleSchema,
+            },
+        });
+        const newAnalysis = JSON.parse(response.text) as ArticleAnalysisResult;
+        return {
+            ...currentAnalysis, // Keep original categories
+            ...newAnalysis     // Override title and html_content
+        };
+    } catch (error) {
+        console.error("Error enhancing article with all suggestions:", error);
         throw error;
     }
 };

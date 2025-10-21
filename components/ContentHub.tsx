@@ -1,6 +1,7 @@
 
 
 
+
 import React, { useState, type FC, type SVGProps } from 'react';
 import { runTrendSpottingAgent, generateTrendArticleAgent } from '../services/geminiService';
 import type { Article } from '../types';
@@ -16,10 +17,12 @@ import XCircleIcon from './icons/XCircleIcon';
 import CloudArrowUpIcon from './icons/CloudArrowUpIcon';
 import CloudArrowDownIcon from './icons/CloudArrowDownIcon';
 import TrashIcon from './icons/TrashIcon';
+import EyeIcon from './icons/EyeIcon';
 
 interface ContentHubProps {
     articles: Article[];
     setArticles: React.Dispatch<React.SetStateAction<Article[]>>;
+    onViewArticle: (article: Article) => void;
 }
 
 type StatusConfig = {
@@ -30,7 +33,7 @@ type StatusConfig = {
 };
 
 
-const ContentHub: React.FC<ContentHubProps> = ({ articles, setArticles }) => {
+const ContentHub: React.FC<ContentHubProps> = ({ articles, setArticles, onViewArticle }) => {
     const { showNotification } = useNotification();
     const [suggestions, setSuggestions] = useState<string[]>([]);
     const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
@@ -153,6 +156,8 @@ const ContentHub: React.FC<ContentHubProps> = ({ articles, setArticles }) => {
 
     const ArticleItem: React.FC<{ article: Article }> = ({ article }) => {
         const config = statusConfig[article.status];
+        const canView = article.status === ArticleStatus.DRAFT || article.status === ArticleStatus.PUBLISHED;
+
         return (
              <div className="bg-white p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-gray-200 hover:border-indigo-400 transition-colors">
                 <div className="flex-grow">
@@ -165,6 +170,9 @@ const ContentHub: React.FC<ContentHubProps> = ({ articles, setArticles }) => {
                         {config.text}
                      </span>
                      <div className="flex items-center gap-2">
+                        {canView && (
+                            <button onClick={() => onViewArticle(article)} className="p-2 text-blue-600 hover:bg-blue-100 rounded-md" title="View"><EyeIcon className="w-5 h-5"/></button>
+                        )}
                         {article.status === ArticleStatus.DRAFT && (
                             <button onClick={() => handleTogglePublish(article)} className="p-2 text-green-600 hover:bg-green-100 rounded-md" title="Publish"><CloudArrowUpIcon className="w-5 h-5"/></button>
                         )}
@@ -197,7 +205,7 @@ const ContentHub: React.FC<ContentHubProps> = ({ articles, setArticles }) => {
                  </div>
                  {articles.length > 0 ? (
                     <div className="p-4 space-y-3">
-                        {articles.map(article => <ArticleItem key={article.id} article={article} />)}
+                        {articles.sort((a,b) => b.createdAt - a.createdAt).map(article => <ArticleItem key={article.id} article={article} />)}
                     </div>
                  ) : (
                     <div className="text-center p-12 text-gray-500">

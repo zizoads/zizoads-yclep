@@ -9,6 +9,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import type { Product, Article } from './types';
 import { ProductAnalysisStatus } from './types';
 import ProductReviewPage from './components/ProductReviewPage';
+import ApiKeySetup from './components/ApiKeySetup';
 
 const App: React.FC = () => {
   const [route, setRoute] = useState(window.location.hash || '#/site');
@@ -84,6 +85,7 @@ const App: React.FC = () => {
   return (
     <ErrorBoundary>
         <NotificationProvider>
+          <ApiKeySetup>
             <div 
               className="bg-gray-100 text-gray-800 min-h-screen font-sans"
               style={{ background: 'radial-gradient(ellipse at top, #f9fafb, #e5e7eb)'}}
@@ -91,6 +93,7 @@ const App: React.FC = () => {
                 {renderContent()}
                 <Notification />
             </div>
+          </ApiKeySetup>
         </NotificationProvider>
     </ErrorBoundary>
   );

@@ -1,3 +1,5 @@
+
+
 export enum ProductAnalysisStatus {
   PENDING = 'PENDING',
   ANALYZING = 'ANALYZING',
@@ -113,8 +115,35 @@ export interface Article {
     status: ArticleStatus;
     analysisResult?: ArticleAnalysisResult;
     createdAt: number;
+    enhancementSuggestions?: string[];
+    suggestionsLoading?: boolean;
+    enhancementLoading?: boolean;
 }
 
 
 export type SortOption = 'score' | 'name' | 'newest';
 export type ConfirmedAction = 'PUBLISH' | 'UNPUBLISH';
+
+// FIX: Added ModelQuota type to address a type conflict in the global AIStudio interface.
+// FIX: Changed ModelQuota from `any` to `object` to resolve the type conflict. This makes the type concrete, which is necessary to match other declarations.
+// FIX: Changed ModelQuota to an interface to create a distinct type, resolving a conflict where it was being interpreted as a generic 'object'.
+export interface ModelQuota {}
+
+// FIX: To resolve conflicting global declarations for `window.aistudio`,
+// a single, comprehensive `AIStudio` interface is defined in the global scope.
+// This ensures type consistency across the application.
+declare global {
+  interface AIStudio {
+    hasSelectedApiKey: () => Promise<boolean>;
+    openSelectKey: () => Promise<void>;
+    // FIX: Changed return type to Promise<string> to align with other declarations and resolve type conflict.
+    getHostUrl: () => Promise<string>;
+    // FIX: Changed the return type of getModelQuota to `Promise<any>` to resolve a "Subsequent property declarations must have the same type" error.
+    getModelQuota: (model: string) => Promise<any>;
+  }
+
+  interface Window {
+    // FIX: Removed the `readonly` modifier to resolve "All declarations of 'aistudio' must have identical modifiers" error.
+    aistudio: AIStudio;
+  }
+}

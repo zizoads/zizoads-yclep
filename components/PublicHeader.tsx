@@ -8,9 +8,20 @@ interface PublicHeaderProps {
     isAdmin: boolean;
     searchTerm: string;
     onSearchChange: (term: string) => void;
+    route: string;
 }
 
-const PublicHeader: React.FC<PublicHeaderProps> = ({ isAdmin, searchTerm, onSearchChange }) => {
+const NavLink: React.FC<{ href: string; currentRoute: string; children: React.ReactNode }> = ({ href, currentRoute, children }) => {
+    const isActive = href === currentRoute;
+    return (
+        <a href={href} className={`text-sm font-medium transition-colors ${isActive ? 'text-indigo-600' : 'text-gray-600 hover:text-indigo-600'}`}>
+            {children}
+        </a>
+    );
+};
+
+
+const PublicHeader: React.FC<PublicHeaderProps> = ({ isAdmin, searchTerm, onSearchChange, route }) => {
   return (
     <header className="bg-white/80 backdrop-blur-sm shadow-md sticky top-0 z-20">
       <div className="container mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-4">
@@ -22,8 +33,10 @@ const PublicHeader: React.FC<PublicHeaderProps> = ({ isAdmin, searchTerm, onSear
               </h1>
             </a>
             <nav className="hidden md:flex items-center space-x-6">
-                <a href="#/site" className="text-sm font-medium text-gray-600 hover:text-indigo-600 transition-colors">Reviews</a>
-                <a href="#/site/blog" className="text-sm font-medium text-gray-600 hover:text-indigo-600 transition-colors">Blog</a>
+                <NavLink href="#/site" currentRoute={route}>Reviews</NavLink>
+                <NavLink href="#/site/blog" currentRoute={route}>Blog</NavLink>
+                <NavLink href="#/site/about" currentRoute={route}>About Us</NavLink>
+                <NavLink href="#/site/contact" currentRoute={route}>Contact</NavLink>
             </nav>
         </div>
         
