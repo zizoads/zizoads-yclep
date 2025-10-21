@@ -1,14 +1,14 @@
 import React, { useState, useMemo } from 'react';
 import type { Product, SortOption } from '../types';
-import PublicHeader from './PublicHeader';
-import Hero from './Hero';
-import PublicFooter from './PublicFooter';
-import ProductReviewPage from './ProductReviewPage';
-import FilteringControls from './FilteringControls';
-import ProductGrid from './ProductGrid';
-import CompareTray from './CompareTray';
-import ComparisonModal from './ComparisonModal';
-import TopRatedProduct from './TopRatedProduct';
+import PublicHeader from '../PublicHeader';
+import Hero from '../Hero';
+import PublicFooter from '../PublicFooter';
+import ProductReviewPage from '../ProductReviewPage';
+import FilteringControls from '../FilteringControls';
+import ProductGrid from '../ProductGrid';
+import CompareTray from '../CompareTray';
+import ComparisonModal from '../ComparisonModal';
+import TopRatedProduct from '../TopRatedProduct';
 
 interface PublicSiteProps {
   products: Product[];

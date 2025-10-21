@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Dashboard from './components/Dashboard';
-import PublicSite from './components/PublicSite';
+import PublicSite from './components/icons/PublicSite';
 import AdminLogin from './components/AdminLogin';
 import { NotificationProvider } from './contexts/NotificationContext';
 import Notification from './components/Notification';
