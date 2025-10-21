@@ -9,8 +9,8 @@ import type {
 } from '../types';
 
 // Helper function to create a new Gemini client instance.
-// This ensures the latest API key from the environment is used for each operation.
-const getGeminiClient = () => {
+// This is now only called once from the UI after the API key is confirmed to be available.
+export const getGeminiClient = () => {
     // The API key is sourced from process.env.API_KEY, which is managed by the aistudio environment.
     // A check in the component layer prevents this from being called without a key.
     const apiKey = process.env.API_KEY;
@@ -83,12 +83,12 @@ type ProgressCallback = (stage: AgentName, status: 'running' | 'completed' | 'fa
 
 // Agent 1: Data Harvesting
 const runDataHarvestingAgent = async (
+    ai: GoogleGenAI,
     productName: string,
     productUrl: string,
     onProgress: ProgressCallback
 ): Promise<string> => {
     onProgress('ai_data_harvesting', 'running');
-    const ai = getGeminiClient();
     const prompt = `
         You are an Intelligent Data Harvester agent. Your sole purpose is to find and consolidate information about a specific product.
         Analyze the product "${productName}" from the URL "${productUrl}".
@@ -108,11 +108,11 @@ const runDataHarvestingAgent = async (
 
 // Agent 2: Quality Filtering
 const runQualityFilteringAgent = async (
+    ai: GoogleGenAI,
     dataBrief: string,
     onProgress: ProgressCallback
 ): Promise<DataQualityMetrics> => {
     onProgress('ai_quality_filtering', 'running');
-    const ai = getGeminiClient();
     const prompt = `
         You are a Content Quality Filtering agent. Your job is to analyze the provided data brief and assess its quality for marketing purposes.
         Provide a quality score for:
@@ -139,12 +139,12 @@ const runQualityFilteringAgent = async (
 
 // Agent 3: Semantic & SEO Analysis
 const runSemanticAnalysisAgent = async (
+    ai: GoogleGenAI,
     dataBrief: string,
     productName: string,
     onProgress: ProgressCallback
 ): Promise<Omit<AnalysisResult, 'data_quality_metrics' | 'final_output'>> => {
     onProgress('ai_semantic_analysis', 'running');
-    const ai = getGeminiClient();
     const prompt = `
         You are a Deep Semantic & SEO Analysis agent. Using the following data brief about "${productName}", perform a comprehensive analysis.
         
@@ -173,13 +173,13 @@ const runSemanticAnalysisAgent = async (
 
 // Agent 4: HTML Generation
 const runHtmlGenerationAgent = async (
+    ai: GoogleGenAI,
     analysisData: AnalysisResult,
     productName: string,
     productUrl: string,
     onProgress: ProgressCallback
 ): Promise<string> => {
     onProgress('ai_html_generation', 'running');
-    const ai = getGeminiClient();
     const prompt = `
       Generate a complete, modern, and visually appealing HTML landing page for a review of the product "${productName}".
       Use the following detailed analysis data to inform the content:
@@ -208,6 +208,7 @@ const runHtmlGenerationAgent = async (
 
 // Orchestrator: Manages the multi-agent pipeline
 export const runComprehensiveAnalysis = async (
+    ai: GoogleGenAI,
     productName: string,
     productUrl: string,
     onProgress: ProgressCallback
@@ -216,19 +217,19 @@ export const runComprehensiveAnalysis = async (
         const finalResult: Partial<AnalysisResult> = {};
 
         // Stage 1: Harvest raw data
-        const harvestedDataBrief = await runDataHarvestingAgent(productName, productUrl, onProgress);
+        const harvestedDataBrief = await runDataHarvestingAgent(ai, productName, productUrl, onProgress);
         
         // Stage 2: Filter and score the data quality
-        finalResult.data_quality_metrics = await runQualityFilteringAgent(harvestedDataBrief, onProgress);
+        finalResult.data_quality_metrics = await runQualityFilteringAgent(ai, harvestedDataBrief, onProgress);
 
         // Stage 3: Perform deep analysis on the harvested data
-        const analysisSubResult = await runSemanticAnalysisAgent(harvestedDataBrief, productName, onProgress);
+        const analysisSubResult = await runSemanticAnalysisAgent(ai, harvestedDataBrief, productName, onProgress);
         finalResult.product_analysis = analysisSubResult.product_analysis;
         finalResult.competitor_analysis = analysisSubResult.competitor_analysis;
         finalResult.seo_metadata = analysisSubResult.seo_metadata;
         
         // Stage 4: Generate the final HTML content based on the full analysis
-        const htmlContent = await runHtmlGenerationAgent(finalResult as AnalysisResult, productName, productUrl, onProgress);
+        const htmlContent = await runHtmlGenerationAgent(ai, finalResult as AnalysisResult, productName, productUrl, onProgress);
         finalResult.final_output = { html_content: htmlContent };
 
         return finalResult as AnalysisResult;
@@ -247,12 +248,12 @@ export const runComprehensiveAnalysis = async (
 
 
 export const enhanceHtmlContent = async (
+    ai: GoogleGenAI,
     productName: string,
     analysisResult: AnalysisResult,
     currentHtml: string,
     feedback: string
 ): Promise<string> => {
-    const ai = getGeminiClient();
     
     const prompt = `
       You are an expert web developer. Your task is to update an existing HTML landing page based on user feedback.

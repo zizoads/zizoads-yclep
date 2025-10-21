@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 // FIX: Changed type-only import to allow ProductAnalysisStatus enum to be used as a value.
 import { type Product, type AnalysisStatus, ProductAnalysisStatus, type AgentName, type ConfirmedAction } from '../types';
-import { runComprehensiveAnalysis, enhanceHtmlContent } from '../services/geminiService';
+import { runComprehensiveAnalysis, enhanceHtmlContent, getGeminiClient } from '../services/geminiService';
 import { useNotification } from '../contexts/NotificationContext';
 import { ANALYSIS_STAGES } from '../constants';
 
@@ -68,6 +68,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
             return true;
         } catch (e) {
             console.error("Error checking or selecting AI service key:", e);
+            showNotification('Failed to configure AI service. Please try again.', 'error');
             return false;
         }
     };
@@ -94,28 +95,33 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
         setIsAnalysisModalOpen(true);
 
         const onProgress = (stage: AgentName, status: 'running' | 'completed' | 'failed', error?: string) => {
-            setProducts(prev => prev.map(p => {
-                if (p.id === newProduct.id) {
-                    const newStages = { ...p.analysisStatus!.stages, [stage]: { status, error } };
-                    return { ...p, analysisStatus: { ...p.analysisStatus!, stages: newStages } };
-                }
-                return p;
-            }));
             setCurrentAnalysisStatus(prev => {
-                if (!prev) return null;
+                if (!prev || prev.productName !== newProduct.name) return prev;
                 const newStages = { ...prev.stages, [stage]: { status, error } };
                 return { ...prev, stages: newStages };
             });
+             setProducts(prev => prev.map(p => {
+                if (p.id === newProduct.id && p.analysisStatus) {
+                    const newStages = { ...p.analysisStatus.stages, [stage]: { status, error } };
+                    return { ...p, analysisStatus: { ...p.analysisStatus, stages: newStages } };
+                }
+                return p;
+            }));
         };
 
         try {
-            const result = await runComprehensiveAnalysis(productName, productUrl, onProgress);
+            // Create the client AFTER the connection is ensured.
+            const ai = getGeminiClient();
+            const result = await runComprehensiveAnalysis(ai, productName, productUrl, onProgress);
             setProducts(prev => prev.map(p =>
                 // FIX: Replaced string literal with enum member to satisfy TypeScript type checking.
                 p.id === newProduct.id ? { ...p, status: ProductAnalysisStatus.COMPLETED, analysisResult: result, category: result.product_analysis.category } : p
             ));
             showNotification(`Analysis for "${productName}" completed successfully!`, 'success');
-            setTimeout(() => setIsAnalysisModalOpen(false), 2000); // Close modal after a delay
+            setTimeout(() => {
+                setIsAnalysisModalOpen(false);
+                setCurrentAnalysisStatus(null);
+            }, 2000);
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : "An unknown error occurred during analysis.";
             setProducts(prev => prev.map(p =>
@@ -125,6 +131,8 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
             // The modal shows the detailed error, so a generic notification is sufficient here.
             if (!errorMessage.includes("Project Key is invalid")) {
                showNotification(`Analysis failed for "${productName}".`, 'error');
+            } else {
+               showNotification(errorMessage, 'error');
             }
         }
     };
@@ -142,7 +150,9 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
         setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, enhancementLoading: true } : prev);
 
         try {
-            const newHtml = await enhanceHtmlContent(product.name, product.analysisResult, product.analysisResult.final_output.html_content, feedback);
+            // Create the client AFTER the connection is ensured.
+            const ai = getGeminiClient();
+            const newHtml = await enhanceHtmlContent(ai, product.name, product.analysisResult, product.analysisResult.final_output.html_content, feedback);
             
             const updatedProduct: Product = {
                 ...product,
@@ -243,7 +253,10 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
             {isAnalysisModalOpen && currentAnalysisStatus && (
                 <AnalysisModal
                     isOpen={isAnalysisModalOpen}
-                    onClose={() => setIsAnalysisModalOpen(false)}
+                    onClose={() => {
+                        setIsAnalysisModalOpen(false);
+                        setCurrentAnalysisStatus(null);
+                    }}
                     analysisStatus={currentAnalysisStatus}
                 />
             )}
