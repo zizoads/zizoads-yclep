@@ -9,24 +9,10 @@ import AnalysisModal from './AnalysisModal';
 import ResultsModal from './ResultsModal';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 import ActionConfirmationModal from './ActionConfirmationModal';
-import ApiKeyWarning from './ApiKeyWarning';
 import SetupGuide from './SetupGuide';
 import DashboardControls from './DashboardControls';
-import { runComprehensiveAnalysis, enhanceHtmlContent } from '../services/geminiService';
 import { useNotification } from '../contexts/NotificationContext';
-
-// FIX: Define a specific interface for the aistudio object and make it optional
-// on the window object to resolve conflicting global declarations.
-interface AIStudio {
-  hasSelectedApiKey: () => Promise<boolean>;
-  openSelectKey: () => Promise<void>;
-}
-
-declare global {
-  interface Window {
-    aistudio?: AIStudio;
-  }
-}
+import { getMockAnalysisResult } from '../utils/mockData';
 
 interface DashboardProps {
   products: Product[];
@@ -36,7 +22,6 @@ interface DashboardProps {
 
 const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedCount }) => {
   const { showNotification } = useNotification();
-  const [isApiKeyConfigured, setIsApiKeyConfigured] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<ProductAnalysisStatus | 'ALL'>('ALL');
   
@@ -49,28 +34,6 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
   const [currentAnalysis, setCurrentAnalysis] = useState<AnalysisStatus | null>(null);
   const [actionType, setActionType] = useState<ConfirmedAction | null>(null);
 
-  useEffect(() => {
-    const checkApiKey = async () => {
-      if (window.aistudio && typeof window.aistudio.hasSelectedApiKey === 'function') {
-        const hasKey = await window.aistudio.hasSelectedApiKey();
-        setIsApiKeyConfigured(hasKey);
-      } else {
-        // Fallback for environments where aistudio is not available
-        console.warn('aistudio API not found. API key status cannot be determined.');
-      }
-    };
-    checkApiKey();
-  }, []);
-
-  const handleSelectKey = async () => {
-    if (window.aistudio && typeof window.aistudio.openSelectKey === 'function') {
-      await window.aistudio.openSelectKey();
-      // Assume success after dialog opens to avoid race conditions.
-      setIsApiKeyConfigured(true);
-      showNotification('API Key selected. You can now start an analysis.', 'success');
-    }
-  };
-  
   const handleProgressUpdate = (productId: string) => (stage: AgentName, status: 'running' | 'completed' | 'failed', error?: string) => {
     setProducts(prev => prev.map(p => {
       if (p.id === productId) {
@@ -87,11 +50,6 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
   };
 
   const handleAddProduct = async (productName: string, affiliateUrl: string) => {
-    if (!isApiKeyConfigured) {
-        showNotification("Please select an API Key before starting an analysis.", 'error');
-        return;
-    }
-
     const newProduct: Product = {
       id: `prod_${Date.now()}`,
       name: productName,
@@ -112,24 +70,41 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
     setCurrentAnalysis(newProduct.analysisStatus);
     setIsAnalysisModalOpen(true);
     
+    // Simulate the analysis process
+    const progressUpdater = handleProgressUpdate(newProduct.id);
+
     try {
-      const result = await runComprehensiveAnalysis(productName, affiliateUrl, handleProgressUpdate(newProduct.id));
-      setProducts(prev => prev.map(p => p.id === newProduct.id ? { 
-        ...p, 
-        status: ProductAnalysisStatus.COMPLETED, 
-        analysisResult: result, 
-        category: result.product_analysis.category 
-      } : p));
-      showNotification(`Analysis for "${productName}" completed successfully!`, 'success');
-      // The modal shows a success message and user closes it manually or auto-closes.
+        await new Promise(resolve => setTimeout(resolve, 500));
+        progressUpdater('ai_data_harvesting', 'running');
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        progressUpdater('ai_data_harvesting', 'completed');
+
+        progressUpdater('ai_quality_filtering', 'running');
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        progressUpdater('ai_quality_filtering', 'completed');
+
+        progressUpdater('ai_semantic_analysis', 'running');
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        progressUpdater('ai_semantic_analysis', 'completed');
+
+        progressUpdater('ai_html_generation', 'running');
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        progressUpdater('ai_html_generation', 'completed');
+
+        // Generate mock results after the simulation
+        const result = getMockAnalysisResult(productName, affiliateUrl);
+
+        setProducts(prev => prev.map(p => p.id === newProduct.id ? { 
+            ...p, 
+            status: ProductAnalysisStatus.COMPLETED, 
+            analysisResult: result, 
+            category: result.product_analysis.category 
+        } : p));
+        showNotification(`Analysis for "${productName}" completed successfully!`, 'success');
     } catch (error) {
-      console.error(error);
-      setProducts(prev => prev.map(p => p.id === newProduct.id ? { ...p, status: ProductAnalysisStatus.FAILED } : p));
-      showNotification(`Analysis for "${productName}" failed.`, 'error');
-      if (error instanceof Error && error.message.includes("Requested entity was not found")) {
-        setIsApiKeyConfigured(false); // Reset key state
-        showNotification("API Key not found. Please select a valid key.", 'error');
-      }
+        console.error("Simulation error:", error);
+        setProducts(prev => prev.map(p => p.id === newProduct.id ? { ...p, status: ProductAnalysisStatus.FAILED } : p));
+        showNotification(`Analysis simulation for "${productName}" failed.`, 'error');
     }
   };
   
@@ -137,7 +112,20 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
     setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: true } : p));
     try {
       if (!product.analysisResult) throw new Error("Analysis data is missing.");
-      const newHtml = await enhanceHtmlContent(product.name, product.analysisResult, product.analysisResult.final_output.html_content, feedback);
+
+      // Simulate enhancement delay
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      // Just append feedback to the current HTML for a simple mock effect
+      const newHtml = product.analysisResult.final_output.html_content.replace(
+          '</body>',
+          `<div style="position:fixed; bottom:1rem; right:1rem; background-color: #fefcbf; border-left: 4px solid #facc15; color: #713f12; padding: 1rem; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);" role="alert">
+            <p style="font-weight: bold;">Enhancement Applied</p>
+            <p>Feedback Received: "${feedback}"</p>
+          </div>
+          </body>`
+      );
+      
       setProducts(prev => prev.map(p => p.id === product.id ? {
         ...p,
         isEnhanced: true,
@@ -197,10 +185,9 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
         
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-1">
-            <ProductForm onAddProduct={handleAddProduct} isApiKeyConfigured={isApiKeyConfigured} />
+            <ProductForm onAddProduct={handleAddProduct} />
           </div>
           <div className="lg:col-span-2">
-            {!isApiKeyConfigured && <div className="mb-4"><ApiKeyWarning onSelectKey={handleSelectKey} /></div>}
             <div className="mb-4">
               <DashboardControls 
                 searchTerm={searchTerm}
