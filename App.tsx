@@ -1,304 +1,139 @@
-import React from 'react';
-import { useState, useEffect, useCallback } from 'react';
-import type { Product, AnalysisStatus, AgentName } from './types';
-import { ProductAnalysisStatus } from './types';
-import { runComprehensiveAnalysis, enhanceHtmlContent } from './services/geminiService';
+import React, { useState, useEffect } from 'react';
 import Dashboard from './components/Dashboard';
-import AnalysisModal from './components/AnalysisModal';
-import ResultsModal from './components/ResultsModal';
-import ErrorBoundary from './components/ErrorBoundary';
 import PublicSite from './components/PublicSite';
 import AdminLogin from './components/AdminLogin';
-import DeleteConfirmationModal from './components/DeleteConfirmationModal';
+import { NotificationProvider } from './contexts/NotificationContext';
+import Notification from './components/Notification';
+import ErrorBoundary from './components/ErrorBoundary';
+import type { Product } from './types';
+import { ProductAnalysisStatus } from './types';
+
+// Mock data generator for demo purposes
+function getMockAnalysisResult(productName: string, url: string) {
+  const score = Math.floor(Math.random() * 30 + 70);
+  return {
+    product_analysis: {
+      category: "Electronics",
+      target_audience: ["Tech Enthusiasts", "Professionals", "Students"],
+      key_features: ["Ultra-fast processor", "Long battery life", "Stunning 4K display", "Lightweight design"],
+      pros: ["Incredible performance for the price.", "Sleek and portable.", "Excellent keyboard and trackpad."],
+      cons: ["Webcam quality could be better.", "Limited port selection."],
+      summary: `The ${productName} is a powerhouse in a slim package, offering top-tier performance that handles demanding tasks with ease. Its vibrant display and comfortable keyboard make it a joy to use for both work and play.`,
+      verdict: `For users seeking a high-performance laptop without the premium price tag, the ${productName} is an exceptional choice. While it has minor drawbacks like its webcam, its overall value is hard to beat. Highly recommended.`,
+      overall_score: score,
+    },
+    competitor_analysis: {
+      top_competitors: [
+        { url: "https://example.com/competitor-a", title: "Competitor A Laptop", strengths: ["Brand recognition", "Slightly better battery"] },
+        { url: "https://example.com/competitor-b", title: "Competitor B UltraBook", strengths: ["Thinner design", "More color options"] },
+      ],
+      strategy_summary: "Competitors focus on brand and aesthetics. We can win by highlighting superior performance-to-price ratio and display quality.",
+      identified_keywords: ["best budget laptop", `${productName} review`, "powerful laptop for coding"],
+    },
+    seo_metadata: {
+      title: `${productName} Review (2024): The Ultimate Performance Laptop?`,
+      meta_description: `Is the ${productName} the best value laptop of the year? Our in-depth review covers performance, battery, display, and compares it to top competitors.`,
+      meta_keywords: [`${productName}`, "laptop review", "best laptop 2024"],
+      seo_score: Math.floor(Math.random() * 15 + 80),
+    },
+    data_quality_metrics: {
+      overall_score: Math.floor(Math.random() * 10 + 90),
+      semantic_coherence: 0.95,
+      contextual_relevance: 0.98,
+      anomaly_score: 0.05,
+    },
+    final_output: {
+      html_content: `
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <script src="https://cdn.tailwindcss.com"></script>
+          <title>${productName} Review</title>
+        </head>
+        <body class="bg-gray-100 text-gray-800">
+          <div class="container mx-auto p-8">
+            <h1 class="text-4xl font-bold mb-4">In-Depth Review: The ${productName}</h1>
+            <p class="mb-4">This is a placeholder for the full, AI-generated review page content. It would include detailed sections on features, performance, design, and a final verdict with a call-to-action button linking to ${url}.</p>
+            <a href="${url}" target="_blank" rel="noopener noreferrer" class="inline-block bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-indigo-700 transition">Check Price & Buy Now</a>
+          </div>
+        </body>
+        </html>
+      `,
+    },
+  };
+}
+
 
 const App: React.FC = () => {
-  const [hydrated, setHydrated] = useState(false);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isAnalysisModalOpen, setAnalysisModalOpen] = useState(false);
-  const [isResultsModalOpen, setResultsModalOpen] = useState(false);
-  const [currentAnalysis, setCurrentAnalysis] = useState<AnalysisStatus | null>(null);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [productToAnalyze, setProductToAnalyze] = useState<string | null>(null);
-  const [route, setRoute] = useState('');
-  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-
-  const isApiKeyConfigured = !!process.env.API_KEY;
-
-  // This effect runs only once on the client to perform all browser-specific setup.
-  useEffect(() => {
-    // 1. Load products from localStorage
-    try {
-      const savedProducts = localStorage.getItem('yclepProducts');
-      if (savedProducts) {
-          const parsed = JSON.parse(savedProducts);
-          if (Array.isArray(parsed)) {
-              setProducts(parsed.filter(p => 
-                  p && typeof p === 'object' && 
-                  typeof p.id === 'string' && 
-                  typeof p.name === 'string'
-              ));
-          }
+  const [route, setRoute] = useState(window.location.hash || '#/site');
+  const [isAdmin, setIsAdmin] = useState(sessionStorage.getItem('isAdmin') === 'true');
+  
+  // A mock product list. In a real app, this would be fetched from a backend.
+  const [products, setProducts] = useState<Product[]>(() => {
+    const savedProducts = localStorage.getItem('products');
+    return savedProducts ? JSON.parse(savedProducts) : [
+      // Some initial data for demonstration
+      {
+        id: "prod_1",
+        name: "QuantumLeap Pro Laptop",
+        url: "https://example.com/quantumleap-pro",
+        status: ProductAnalysisStatus.PUBLISHED,
+        category: 'Electronics',
+        isEnhanced: true,
+      },
+      {
+        id: "prod_2",
+        name: "EcoFlow Smart Water Bottle",
+        url: "https://example.com/ecoflow-bottle",
+        status: ProductAnalysisStatus.COMPLETED,
+        category: 'Gadgets',
       }
-    } catch (e) {
-      console.error("Failed to load or parse products from localStorage. Clearing corrupted data.", e);
-      localStorage.removeItem('yclepProducts');
-    }
+    ].map(p => ({ ...p, analysisResult: getMockAnalysisResult(p.name, p.url) })); // Add mock data to all
+  });
+  
+  // Persist products to localStorage
+  useEffect(() => {
+    localStorage.setItem('products', JSON.stringify(products));
+  }, [products]);
 
-    // 2. Check for admin status in sessionStorage
-    if (sessionStorage.getItem('yclep_isAdmin') === 'true') {
-        setIsAdmin(true);
-    }
-    
-    // 3. Set up hash-based routing
+
+  useEffect(() => {
     const handleHashChange = () => {
       setRoute(window.location.hash || '#/site');
     };
-
-    handleHashChange(); // Set initial route
     window.addEventListener('hashchange', handleHashChange);
-    
-    // 4. Signal that hydration is complete and the app can render.
-    setHydrated(true);
-
-    // Cleanup listener on component unmount
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []); // Empty dependency array ensures this runs only once on mount in the client
+  }, []);
 
-
-  // Effect to sync products with localStorage whenever they change
-  useEffect(() => {
-    // Avoids writing to localStorage on first render before hydration
-    if (!hydrated) {
-        return;
-    }
-    try {
-        localStorage.setItem('yclepProducts', JSON.stringify(products));
-        const publishedProducts = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED);
-        localStorage.setItem('publishedProducts', JSON.stringify(publishedProducts));
-    } catch (error) {
-        console.error("Failed to save products to localStorage", error);
-    }
-  }, [products, hydrated]);
-  
   const handleLoginSuccess = () => {
-    sessionStorage.setItem('yclep_isAdmin', 'true');
+    sessionStorage.setItem('isAdmin', 'true');
     setIsAdmin(true);
-    // Explicitly navigate to ensure the component tree updates correctly.
-    // This triggers the hashchange listener and provides a clear signal for the app to re-evaluate its state.
-    window.location.hash = '#/admin/dashboard';
+    window.location.hash = '#/admin';
   };
-
-  const addProduct = useCallback((productName: string, affiliateUrl: string) => {
-    const newProduct: Product = {
-      id: self.crypto.randomUUID(),
-      name: productName,
-      affiliateUrl,
-      status: ProductAnalysisStatus.PENDING,
-      analysisResult: null,
-      category: null,
-      isEnhanced: false,
-    };
-    setProducts(prev => [...prev, newProduct]);
-    
-    if (isApiKeyConfigured) {
-        setProductToAnalyze(newProduct.id);
-    } else {
-        console.warn("Product added, but analysis skipped: API key not configured.");
-    }
-  }, [isApiKeyConfigured]);
-  
-  const startAnalysis = useCallback(async (productId: string) => {
-    if (!isApiKeyConfigured) {
-        alert("AI Service Not Connected: Please ensure your API key is configured before starting an analysis.");
-        return;
-    }
-      
-    const product = products.find(p => p.id === productId);
-    if (!product || product.status === ProductAnalysisStatus.ANALYZING) return;
-    
-    setSelectedProduct(product);
-    setProducts(prev => prev.map(p => p.id === productId ? { ...p, status: ProductAnalysisStatus.ANALYZING } : p));
-
-    const analysisStatus: AnalysisStatus = {
-      productId,
-      productName: product.name,
-      stages: {
-        'ai_competitor_analysis': { status: 'running' },
-        'ai_content_strategy': { status: 'pending' },
-        'ai_html_generation': { status: 'pending' },
-      },
-    };
-    setCurrentAnalysis(analysisStatus);
-    setAnalysisModalOpen(true);
-
-    const onProgress = (stage: AgentName, status: 'running' | 'completed' | 'failed', error?: string) => {
-      setCurrentAnalysis(prev => {
-        if (!prev) return null;
-        const newStages = JSON.parse(JSON.stringify(prev.stages));
-        if (newStages[stage].status !== 'failed') { // Don't overwrite a failed status unless it's another fail
-            newStages[stage] = { status, error };
-        }
-        return { ...prev, stages: newStages };
-      });
-    };
-
-    try {
-      const result = await runComprehensiveAnalysis(product.name, product.affiliateUrl, onProgress);
-      
-      const completedProduct: Product = { 
-        ...product, 
-        status: ProductAnalysisStatus.COMPLETED, 
-        analysisResult: result,
-        category: result.product_analysis.category,
-        isEnhanced: false, // Reset on re-analysis
-      };
-      
-      setProducts(prev => prev.map(p => p.id === productId ? completedProduct : p));
-
-      setTimeout(() => {
-        setAnalysisModalOpen(false);
-        setSelectedProduct(completedProduct);
-        setResultsModalOpen(true);
-      }, 1000);
-
-    } catch (error) {
-      console.error("Analysis failed:", error);
-      setProducts(prev => prev.map(p => p.id === productId ? { ...p, status: ProductAnalysisStatus.FAILED } : p));
-    }
-  }, [products, isApiKeyConfigured]);
-
-  useEffect(() => {
-    if (productToAnalyze && products.some(p => p.id === productToAnalyze)) {
-      startAnalysis(productToAnalyze);
-      setProductToAnalyze(null);
-    }
-  }, [productToAnalyze, products, startAnalysis]);
-
-  const publishProduct = useCallback((productId: string) => {
-    setProducts(prev => prev.map(p => p.id === productId ? { ...p, status: ProductAnalysisStatus.PUBLISHED } : p));
-  }, []);
-  
-  const viewResults = useCallback((product: Product) => {
-    setSelectedProduct(product);
-    setResultsModalOpen(true);
-  }, []);
-  
-  const handleUpdateProduct = useCallback((updatedProduct: Product) => {
-    setProducts(prev => prev.map(p => p.id === updatedProduct.id ? updatedProduct : p));
-    setSelectedProduct(updatedProduct); // Keep the modal's view in sync
-  }, []);
-  
-  const handleDeleteRequest = (product: Product) => {
-    setProductToDelete(product);
-  };
-
-  const handleConfirmDelete = () => {
-      if (!productToDelete) return;
-      setProducts(prev => prev.filter(p => p.id !== productToDelete.id));
-      setProductToDelete(null);
-  };
-
-  const handleCancelDelete = () => {
-      setProductToDelete(null);
-  };
-
-  const handleEnhanceProduct = useCallback(async (product: Product, feedback: string) => {
-    if (!product.analysisResult?.final_output.html_content) {
-        console.error("Cannot enhance product without existing HTML content.");
-        return;
-    }
-
-    setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: true } : p));
-    setSelectedProduct(p => p && p.id === product.id ? { ...p, enhancementLoading: true } : p);
-
-    try {
-        const enhancedHtml = await enhanceHtmlContent(
-            product.name,
-            product.analysisResult,
-            product.analysisResult.final_output.html_content,
-            feedback
-        );
-        
-        const updatedProduct: Product = {
-            ...product,
-            analysisResult: {
-                ...product.analysisResult,
-                final_output: {
-                    ...product.analysisResult.final_output,
-                    html_content: enhancedHtml,
-                }
-            },
-            isEnhanced: true,
-            enhancementLoading: false,
-        };
-
-        handleUpdateProduct(updatedProduct);
-        
-    } catch (error) {
-        console.error("Failed to enhance product:", error);
-        setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: false } : p));
-        setSelectedProduct(p => p && p.id === product.id ? { ...p, enhancementLoading: false } : p);
-    }
-  }, [handleUpdateProduct]);
-  
-  // Render a blank screen or a loader until the app is hydrated on the client.
-  if (!hydrated) {
-    return <div className="w-full h-screen bg-gray-900" />;
-  }
-
-  const publishedProducts = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED);
 
   const renderContent = () => {
     if (route.startsWith('#/admin')) {
-        if (isAdmin) {
-            return (
-                <Dashboard 
-                    products={products} 
-                    onAddProduct={addProduct} 
-                    onStartAnalysis={startAnalysis} 
-                    onViewResults={viewResults} 
-                    onPublishProduct={publishProduct}
-                    onDeleteProduct={handleDeleteRequest}
-                />
-            );
-        } else {
-            return <AdminLogin onLoginSuccess={handleLoginSuccess} />;
-        }
+      if (!isAdmin) {
+        return <AdminLogin onLoginSuccess={handleLoginSuccess} />;
+      }
+      const publishedProducts = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED);
+      return <Dashboard products={products} setProducts={setProducts} publishedCount={publishedProducts.length} />;
     }
     
-    return <PublicSite products={publishedProducts} route={route} isAdmin={isAdmin} />;
+    const publicProducts = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED);
+    return <PublicSite products={publicProducts} route={route} isAdmin={isAdmin} />;
   };
 
   return (
     <ErrorBoundary>
-      {renderContent()}
-      
-      {isAnalysisModalOpen && currentAnalysis && (
-        <AnalysisModal 
-          isOpen={isAnalysisModalOpen} 
-          onClose={() => setAnalysisModalOpen(false)} 
-          analysisStatus={currentAnalysis} 
-        />
-      )}
-
-      {isResultsModalOpen && selectedProduct && selectedProduct.analysisResult && (
-        <ResultsModal 
-          isOpen={isResultsModalOpen}
-          onClose={() => setResultsModalOpen(false)}
-          product={selectedProduct}
-          onProductUpdate={handleUpdateProduct}
-          onEnhanceProduct={handleEnhanceProduct}
-        />
-      )}
-
-      {productToDelete && (
-        <DeleteConfirmationModal
-          productName={productToDelete.name}
-          onConfirm={handleConfirmDelete}
-          onCancel={handleCancelDelete}
-        />
-      )}
+        <NotificationProvider>
+            <div className="bg-gray-900 text-gray-100 min-h-screen font-sans">
+                {renderContent()}
+                <Notification />
+            </div>
+        </NotificationProvider>
     </ErrorBoundary>
   );
 };

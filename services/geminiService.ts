@@ -66,6 +66,16 @@ const mastermindSchema = {
             },
             required: ['title', 'meta_description', 'meta_keywords', 'seo_score']
         },
+        data_quality_metrics: {
+            type: Type.OBJECT,
+            properties: {
+                overall_score: { type: Type.NUMBER, description: 'Overall content quality score from 0-100, based on all factors.' },
+                semantic_coherence: { type: Type.NUMBER, description: 'Score from 0.0-1.0 indicating how well the sentences and paragraphs flow together logically.' },
+                contextual_relevance: { type: Type.NUMBER, description: 'Score from 0.0-1.0 indicating how relevant the content is to the product.' },
+                anomaly_score: { type: Type.NUMBER, description: 'Score from 0.0-1.0 indicating the presence of anomalous or unusual content. Lower is better.' }
+            },
+            required: ['overall_score', 'semantic_coherence', 'contextual_relevance', 'anomaly_score']
+        },
         final_output: {
             type: Type.OBJECT,
             properties: {
@@ -74,8 +84,9 @@ const mastermindSchema = {
             required: ['html_content']
         }
     },
-    required: ['product_analysis', 'competitor_analysis', 'seo_metadata', 'final_output']
+    required: ['product_analysis', 'competitor_analysis', 'seo_metadata', 'data_quality_metrics', 'final_output']
 };
+
 
 const enhancementSchema = {
     type: Type.OBJECT,
@@ -96,37 +107,40 @@ export const runComprehensiveAnalysis = async (
   try {
     const aiClient = getAiClient(); 
 
-    onProgress('ai_competitor_analysis', 'running');
+    onProgress('ai_data_harvesting', 'running');
 
     const mastermindPrompt = `
-        You are the "Yclep Mastermind," an advanced AI specializing in affiliate marketing, SEO, and content strategy. Your task is to perform a comprehensive, multi-step analysis for the product "${productName}" and generate a complete, market-beating affiliate review page.
+        You are the "Yclep Mastermind," an integrated AI system emulating an advanced web crawler and analysis engine. Your mission is to generate a market-beating affiliate review page for "${productName}" (URL: ${affiliateUrl}).
 
-        **Product URL:** ${affiliateUrl}
+        You will operate as a pipeline of specialized agents:
 
-        **Your Process:**
+        **Agent 1: Intelligent Data Harvester & Quality Filter**
+        *   **Task:** Access the provided URL and use Google Search for broader context. Extract all substantive information about the product.
+        *   **Filtering Logic:** Act like the 'ContentQualityAgent'. Immediately discard marketing fluff, irrelevant navigation text, and boilerplate content. Your focus is on raw, factual data: features, specs, user opinions, and core value propositions.
+        *   **Output:** Internally pass the clean, filtered data to the next agent.
 
-        1.  **Competitor SERP Analysis (Using Google Search Tool):**
-            *   Identify the top 3-5 ranking organic competitors for the main keyword "${productName}".
-            *   Analyze their pages to identify: their main selling points, content structure, common keywords, and overall strengths (e.g., "Good use of visuals", "Strong customer testimonials").
-            *   Populate the \`competitor_analysis\` section of the JSON output with this data.
+        **Agent 2: Deep Semantic & SEO Analyst**
+        *   **Task:** Analyze the harvested data and perform competitor research.
+        *   **Semantic Analysis Logic:** Emulate the 'DeepLearningEngine'. Calculate metrics for the content's quality.
+            *   \`semantic_coherence\`: How logically connected is the information?
+            *   \`contextual_relevance\`: How relevant is the data to the product's core function?
+            *   \`anomaly_score\`: Are there any strange or out-of-place statements? (Lower is better).
+            *   \`overall_score\`: A holistic quality score from 0-100.
+            *   Populate the \`data_quality_metrics\` JSON object with these scores.
+        *   **SEO & Competitor Analysis Logic:** Use Google Search to find and analyze the top 3-5 organic competitors for "${productName}". Identify their strengths, content angles, and keyword strategies. Develop a superior SEO strategy for our page.
+        *   **Output:** Populate the \`product_analysis\`, \`competitor_analysis\`, and \`seo_metadata\` JSON objects.
 
-        2.  **Product & SEO Strategy:**
-            *   Based on the product URL and your competitor research, perform a deep analysis of the product itself: its category, audience, features, pros, and cons.
-            *   Synthesize a strategy summary describing how our new page can outperform the competition.
-            *   Create compelling, SEO-optimized metadata (title, meta description, keywords) designed to achieve a high click-through rate on SERPs.
-            *   Populate the \`product_analysis\` and \`seo_metadata\` sections.
+        **Agent 3: Humanized Content & HTML Generator**
+        *   **Task:** Synthesize all analysis into a final landing page.
+        *   **Content Logic:** Write all content in an engaging, persuasive, and natural "human" tone. The writing should be trustworthy and expert-level.
+        *   **HTML Generation:** Create a complete, single-file HTML document. It must be visually appealing and responsive, using TailwindCSS for all styling (include the CDN script). The structure must be logical: hero section, features, pros/cons, a strong verdict, and a clear call-to-action button linking to the affiliate URL: ${affiliateUrl}.
+        *   **Output:** Populate the \`final_output\` JSON object.
 
-        3.  **Humanized Content & HTML Generation:**
-            *   Write all content in a natural, engaging, and persuasive "human" tone. Avoid jargon and robotic phrasing. Use storytelling and address the user's needs directly.
-            *   Generate a complete, visually appealing, and SEO-optimized HTML landing page using this "humanized" content.
-            *   The HTML must be a single, self-contained document using TailwindCSS for all styling (include the CDN script in the <head>).
-            *   The page structure should be logical and user-friendly, including a hero section, feature breakdown, pros/cons, a strong verdict, and a clear call-to-action button linking to the affiliate URL: ${affiliateUrl}.
-            *   Populate the \`final_output\` section.
-
-        Strictly adhere to the provided JSON schema for your entire response.
+        Your final response MUST be a single JSON object that strictly adheres to the provided schema. Do not include any other text or explanations outside the JSON structure.
     `;
     
-    // FIX: `tools` must be inside the `config` object. `responseMimeType` and `responseSchema` are not allowed when using the `googleSearch` tool.
+    // The model is instructed to return JSON in the prompt.
+    // The 'googleSearch' tool requires that 'responseMimeType' and 'responseSchema' are not set.
     const analysisResponse = await aiClient.models.generateContent({
         model: 'gemini-2.5-pro',
         contents: mastermindPrompt,
@@ -135,8 +149,8 @@ export const runComprehensiveAnalysis = async (
         }
     });
 
-    onProgress('ai_competitor_analysis', 'completed');
-    onProgress('ai_content_strategy', 'running');
+    onProgress('ai_data_harvesting', 'completed');
+    onProgress('ai_quality_filtering', 'running');
 
     let fullResult: AnalysisResult;
     try {
@@ -144,22 +158,28 @@ export const runComprehensiveAnalysis = async (
         if (!jsonText) throw new Error("AI analysis returned an empty response.");
         fullResult = JSON.parse(jsonText);
     } catch (e) {
-        onProgress('ai_content_strategy', 'failed', "Failed to parse AI response.");
+        onProgress('ai_quality_filtering', 'failed', "Failed to parse AI response.");
         throw new Error("Failed to parse structured data from AI response.");
     }
     
-    onProgress('ai_content_strategy', 'completed');
+    onProgress('ai_quality_filtering', 'completed');
+    onProgress('ai_semantic_analysis', 'running');
+    
+    // This step is conceptually separate, but happens instantly after parsing
+    onProgress('ai_semantic_analysis', 'completed');
     onProgress('ai_html_generation', 'running');
-    // Simulate final step as parsing is instant
+
+    // This step is also instant after parsing
     onProgress('ai_html_generation', 'completed');
 
     return fullResult;
   } catch (error) {
     console.error('Gemini analysis failed:', error);
     const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
-    // This will mark the currently running or last pending stage as failed.
-    onProgress('ai_competitor_analysis', 'failed', errorMessage);
-    onProgress('ai_content_strategy', 'failed', errorMessage);
+    // Mark all stages as failed on error for a clear UI state
+    onProgress('ai_data_harvesting', 'failed', errorMessage);
+    onProgress('ai_quality_filtering', 'failed', errorMessage);
+    onProgress('ai_semantic_analysis', 'failed', errorMessage);
     onProgress('ai_html_generation', 'failed', errorMessage);
     throw error;
   }

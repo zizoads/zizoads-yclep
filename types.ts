@@ -6,11 +6,27 @@ export enum ProductAnalysisStatus {
   PUBLISHED = 'PUBLISHED',
 }
 
-export interface SeoMetadata {
-  title: string;
-  meta_description: string;
-  meta_keywords: string[];
-  seo_score: number;
+export type AgentName = 'ai_data_harvesting' | 'ai_quality_filtering' | 'ai_semantic_analysis' | 'ai_html_generation';
+
+export interface AgentStatus {
+  status: 'pending' | 'running' | 'completed' | 'failed';
+  error?: string;
+}
+
+export interface AnalysisStatus {
+  productName: string;
+  stages: Record<AgentName, AgentStatus>;
+}
+
+export interface ProductAnalysis {
+  category: string;
+  target_audience: string[];
+  key_features: string[];
+  pros: string[];
+  cons: string[];
+  summary: string;
+  verdict: string;
+  overall_score: number;
 }
 
 export interface Competitor {
@@ -25,15 +41,18 @@ export interface CompetitorAnalysis {
   identified_keywords: string[];
 }
 
-export interface ProductAnalysis {
-  category: string;
-  target_audience: string[];
-  key_features: string[];
-  pros: string[];
-  cons: string[];
-  summary: string;
-  verdict: string;
+export interface SeoMetadata {
+  title: string;
+  meta_description: string;
+  meta_keywords: string[];
+  seo_score: number;
+}
+
+export interface DataQualityMetrics {
   overall_score: number;
+  semantic_coherence: number;
+  contextual_relevance: number;
+  anomaly_score: number;
 }
 
 export interface FinalOutput {
@@ -44,29 +63,21 @@ export interface AnalysisResult {
   product_analysis: ProductAnalysis;
   competitor_analysis: CompetitorAnalysis;
   seo_metadata: SeoMetadata;
+  data_quality_metrics: DataQualityMetrics;
   final_output: FinalOutput;
 }
 
 export interface Product {
   id: string;
   name: string;
-  affiliateUrl: string;
+  url: string;
   status: ProductAnalysisStatus;
-  analysisResult: AnalysisResult | null;
-  category: string | null;
-  isEnhanced: boolean;
+  analysisStatus?: AnalysisStatus;
+  analysisResult?: AnalysisResult;
+  category?: string; // Derived after analysis
+  isEnhanced?: boolean;
   enhancementLoading?: boolean;
 }
 
-export type AgentName = 'ai_competitor_analysis' | 'ai_content_strategy' | 'ai_html_generation';
-
-export interface AgentStatus {
-    status: 'pending' | 'running' | 'completed' | 'failed';
-    error?: string;
-}
-
-export interface AnalysisStatus {
-    productId: string;
-    productName: string;
-    stages: Record<AgentName, AgentStatus>;
-}
+export type SortOption = 'score' | 'name' | 'newest';
+export type ConfirmedAction = 'PUBLISH' | 'UNPUBLISH';

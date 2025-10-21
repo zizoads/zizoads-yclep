@@ -4,9 +4,11 @@ import AnalysisMetrics from './AnalysisMetrics';
 import ProductVerdict from './ProductVerdict';
 import ReviewScorecard from './ReviewScorecard';
 import CompetitorReport from './CompetitorReport';
+import DataQualityReport from './DataQualityReport';
 import XCircleIcon from './icons/XCircleIcon';
 import WrenchScrewdriverIcon from './icons/WrenchScrewdriverIcon';
 import ArrowPathIcon from './icons/ArrowPathIcon';
+import ChartBarIcon from './icons/ChartBarIcon';
 
 interface ResultsModalProps {
   isOpen: boolean;
@@ -76,6 +78,17 @@ const ResultsModal: React.FC<ResultsModalProps> = ({ isOpen, onClose, product, o
                 seoScore={analysis.seo_metadata?.seo_score ?? 0} 
                 category={analysis.product_analysis?.category ?? 'N/A'}
               />
+
+              {analysis.data_quality_metrics && (
+                <div className="pt-4 border-t border-gray-700">
+                    <h4 className="text-md font-semibold text-gray-300 mb-2 flex items-center">
+                        <ChartBarIcon className="w-5 h-5 me-2 text-indigo-400" />
+                        Content Quality Report
+                    </h4>
+                    <DataQualityReport metrics={analysis.data_quality_metrics} />
+                </div>
+              )}
+
               <div className="pt-4 border-t border-gray-700">
                   <h4 className="text-md font-semibold text-gray-300 mb-2 flex items-center">
                       <WrenchScrewdriverIcon className="w-5 h-5 me-2 text-indigo-400" />

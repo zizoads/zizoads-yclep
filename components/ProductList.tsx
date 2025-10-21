@@ -1,37 +1,40 @@
 import React from 'react';
-import type { Product } from '../types';
+import type { Product, ConfirmedAction } from '../types';
 import ProductListItem from './ProductListItem';
+import RocketLaunchIcon from './icons/RocketLaunchIcon';
 
 interface ProductListProps {
   products: Product[];
-  onStartAnalysis: (productId: string) => void;
   onViewResults: (product: Product) => void;
-  onPublishProduct: (productId: string) => void;
-  onDeleteProduct: (product: Product) => void;
-  isApiKeyConfigured: boolean;
+  onDelete: (product: Product) => void;
+  onConfirmAction: (product: Product, action: ConfirmedAction) => void;
 }
 
-const ProductList: React.FC<ProductListProps> = ({ products, onStartAnalysis, onViewResults, onPublishProduct, onDeleteProduct, isApiKeyConfigured }) => {
-  if (products.length === 0) {
-    return null; // The setup guide will be shown instead from the Dashboard component
-  }
-
+const ProductList: React.FC<ProductListProps> = ({ products, onViewResults, onDelete, onConfirmAction }) => {
   return (
-    <div className="bg-gray-800/50 p-6 rounded-lg shadow-lg">
-      <h3 className="text-xl font-semibold mb-4 text-white">Product List</h3>
-      <div className="space-y-3">
-        {[...products].reverse().map(product => (
-          <ProductListItem 
+    <div className="bg-gray-800/50 rounded-lg shadow-lg">
+      <div className="p-4 border-b border-gray-700">
+        <h3 className="text-xl font-semibold text-white">Product Pipeline</h3>
+      </div>
+      {products.length > 0 ? (
+        <div className="divide-y divide-gray-700">
+          {products.map(product => (
+            <ProductListItem 
               key={product.id} 
               product={product} 
-              onStartAnalysis={onStartAnalysis} 
-              onViewResults={onViewResults} 
-              onPublishProduct={onPublishProduct}
-              onDeleteProduct={onDeleteProduct}
-              isApiKeyConfigured={isApiKeyConfigured}
-          />
-        ))}
-      </div>
+              onViewResults={() => onViewResults(product)}
+              onDelete={() => onDelete(product)}
+              onConfirmAction={(action) => onConfirmAction(product, action)}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="text-center p-12 text-gray-500">
+          <RocketLaunchIcon className="w-16 h-16 mx-auto mb-4 text-gray-600" />
+          <h4 className="text-lg font-semibold text-gray-400">No Products Found</h4>
+          <p className="text-sm">Add a new product to start the analysis or adjust your filters.</p>
+        </div>
+      )}
     </div>
   );
 };

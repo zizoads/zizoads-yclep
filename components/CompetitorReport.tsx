@@ -2,6 +2,7 @@ import React from 'react';
 import type { CompetitorAnalysis, SeoMetadata } from '../types';
 import CodeBracketIcon from './icons/CodeBracketIcon';
 import GlobeAltIcon from './icons/GlobeAltIcon';
+import { useNotification } from '../contexts/NotificationContext';
 
 interface CompetitorReportProps {
   competitorAnalysis: CompetitorAnalysis;
@@ -19,9 +20,15 @@ const InfoCard: React.FC<{ title: string; children: React.ReactNode; icon: React
 );
 
 const CompetitorReport: React.FC<CompetitorReportProps> = ({ competitorAnalysis, seoMetadata }) => {
+    const { showNotification } = useNotification();
     
-    const copyToClipboard = (text: string) => {
-        navigator.clipboard.writeText(text).catch(err => console.error('Failed to copy text: ', err));
+    const copyToClipboard = (text: string, label: string) => {
+        navigator.clipboard.writeText(text).then(() => {
+            showNotification(`${label} copied to clipboard!`, 'success');
+        }).catch(err => {
+            showNotification(`Failed to copy ${label}.`, 'error');
+            console.error('Failed to copy text: ', err)
+        });
     };
 
     return (
@@ -32,14 +39,14 @@ const CompetitorReport: React.FC<CompetitorReportProps> = ({ competitorAnalysis,
                         <label className="block text-sm font-medium text-gray-400">Meta Title</label>
                         <div className="flex items-center mt-1">
                             <input type="text" readOnly value={seoMetadata.title} className="flex-grow bg-gray-700 border border-gray-600 rounded-l-md shadow-sm py-2 px-3 text-white sm:text-sm" />
-                            <button onClick={() => copyToClipboard(seoMetadata.title)} className="px-3 py-2 bg-gray-600 hover:bg-gray-500 rounded-r-md text-sm font-medium">Copy</button>
+                            <button onClick={() => copyToClipboard(seoMetadata.title, 'Meta Title')} className="px-3 py-2 bg-gray-600 hover:bg-gray-500 rounded-r-md text-sm font-medium">Copy</button>
                         </div>
                     </div>
                      <div>
                         <label className="block text-sm font-medium text-gray-400">Meta Description</label>
                         <div className="flex items-start mt-1">
                              <textarea readOnly rows={3} value={seoMetadata.meta_description} className="flex-grow bg-gray-700 border border-gray-600 rounded-l-md shadow-sm py-2 px-3 text-white sm:text-sm resize-none" />
-                             <button onClick={() => copyToClipboard(seoMetadata.meta_description)} className="px-3 py-2 h-full bg-gray-600 hover:bg-gray-500 rounded-r-md text-sm font-medium self-stretch">Copy</button>
+                             <button onClick={() => copyToClipboard(seoMetadata.meta_description, 'Meta Description')} className="px-3 py-2 h-full bg-gray-600 hover:bg-gray-500 rounded-r-md text-sm font-medium self-stretch">Copy</button>
                         </div>
                     </div>
                     <div>

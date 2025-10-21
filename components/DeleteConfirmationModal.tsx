@@ -1,13 +1,21 @@
 import React from 'react';
 import ExclamationTriangleIcon from './icons/ExclamationTriangleIcon';
+import { useNotification } from '../contexts/NotificationContext';
 
 interface DeleteConfirmationModalProps {
     productName: string;
-    onConfirm: () => void;
+    onConfirm: () => string; // Returns a success message
     onCancel: () => void;
 }
 
 const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({ productName, onConfirm, onCancel }) => {
+    const { showNotification } = useNotification();
+
+    const handleConfirm = () => {
+        const message = onConfirm();
+        showNotification(message, 'success');
+    };
+
     return (
         <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
             <div className="bg-gray-800 rounded-lg shadow-xl p-6 sm:p-8 w-full max-w-md text-center">
@@ -28,7 +36,7 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({ produ
                     <button
                         type="button"
                         className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-red-500 sm:text-sm"
-                        onClick={onConfirm}
+                        onClick={handleConfirm}
                     >
                         Delete
                     </button>

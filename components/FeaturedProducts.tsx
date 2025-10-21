@@ -18,7 +18,13 @@ const FeaturedProducts: React.FC<FeaturedProductsProps> = ({ products }) => {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                     {products.map(p => (
-                        <ProductCard key={p.id} product={p} />
+                        <ProductCard 
+                            key={p.id} 
+                            product={p}
+                            // FIX: Added missing onToggleCompare and isComparing props to satisfy ProductCardProps.
+                            onToggleCompare={() => {}}
+                            isComparing={false}
+                        />
                     ))}
                 </div>
             </div>
