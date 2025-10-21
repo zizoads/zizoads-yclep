@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { GoogleGenAI } from "@google/genai";
-// FIX: Changed type-only import to allow ProductAnalysisStatus enum to be used as a value.
 import { type Product, type AnalysisStatus, ProductAnalysisStatus, type AgentName, type ConfirmedAction } from '../types';
-import { runComprehensiveAnalysis, enhanceHtmlContent, getGeminiClient } from '../services/geminiService';
+import { runComprehensiveAnalysis, enhanceHtmlContent, getGeminiClient, generateImprovementSuggestions } from '../services/geminiService';
 import { useNotification } from '../contexts/NotificationContext';
 import { ANALYSIS_STAGES } from '../constants';
 
@@ -41,82 +40,63 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
     const [currentAnalysisStatus, setCurrentAnalysisStatus] = useState<AnalysisStatus | null>(null);
 
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+    const [initialModalTab, setInitialModalTab] = useState('review');
     const [productToDelete, setProductToDelete] = useState<Product | null>(null);
     const [productToConfirmAction, setProductToConfirmAction] = useState<Product | null>(null);
     const [actionToConfirm, setActionToConfirm] = useState<ConfirmedAction | null>(null);
-    
-    /**
-     * Ensures a valid, instantiated AI client is available. It handles prompting the user
-     * for a key and retries creating the client to overcome timing issues.
-     * @returns {Promise<GoogleGenAI | null>} - A connected Gemini client or null on failure.
-     */
-    const ensureAiServiceConnected = async (): Promise<GoogleGenAI | null> => {
-        if (!window.aistudio) {
-            console.warn("AI Studio environment not detected. Assuming API_KEY is set via environment variables.");
-             try {
-                return getGeminiClient();
-            } catch (e) {
-                showNotification(e instanceof Error ? e.message : 'Failed to connect to AI service.', 'error');
+
+    // This function attempts to get a Gemini client. If it fails due to a missing key,
+    // it prompts the user to select one and then retries. This happens "just-in-time".
+    const getAiClientOrPrompt = async (): Promise<GoogleGenAI | null> => {
+        try {
+            // Optimistic first attempt: assumes key is already available.
+            return getGeminiClient();
+        } catch (initialError) {
+             // If the first attempt fails, check if the aistudio environment exists to prompt the user.
+            if (window.aistudio) {
+                try {
+                    showNotification("AI service requires connection. Please select a project key.", 'info');
+                    await window.aistudio.openSelectKey();
+                    
+                    // After the user selects a key, we poll for a short period for it to become available.
+                    const maxWaitTime = 10000; // 10 seconds
+                    const pollInterval = 500;
+                    let timeWaited = 0;
+
+                    while (timeWaited < maxWaitTime) {
+                         try {
+                            const client = getGeminiClient();
+                            showNotification("AI Service connected successfully!", 'success');
+                            return client; // Success!
+                        } catch (pollError) {
+                            if (pollError instanceof Error && pollError.message.includes("Project Key is invalid")) {
+                                await new Promise(resolve => setTimeout(resolve, pollInterval));
+                                timeWaited += pollInterval;
+                            } else {
+                                throw pollError; // A different, unexpected error occurred.
+                            }
+                        }
+                    }
+                    throw new Error("API key selection timed out. Please try again.");
+
+                } catch (promptError) {
+                    const errorMessage = promptError instanceof Error ? promptError.message : 'An unknown error occurred.';
+                    showNotification(`Failed to connect AI service: ${errorMessage}`, 'error');
+                    return null;
+                }
+            } else {
+                 // aistudio environment not found, and the initial attempt failed.
+                const errorMessage = initialError instanceof Error ? initialError.message : 'Failed to connect to AI service.';
+                showNotification(errorMessage, 'error');
                 return null;
             }
         }
-
-        try {
-            // First, try to connect without prompting, in case the key is already there.
-            if (await window.aistudio.hasSelectedApiKey()) {
-                try {
-                    // Give the environment a brief moment to sync after the flag is set.
-                    await new Promise(resolve => setTimeout(resolve, 250)); 
-                    const client = getGeminiClient();
-                    if (client) return client;
-                } catch (e) {
-                    console.warn("hasSelectedApiKey was true, but getGeminiClient failed. Proceeding to prompt user.");
-                }
-            }
-
-            // If the initial check fails or the key is not present, prompt the user.
-            await window.aistudio.openSelectKey();
-            
-            // Now, retry getting the client until it's available or we time out.
-            // This is the core fix: we're retrying the actual connection, not just checking a flag.
-            const maxWaitTime = 15000; // 15 seconds
-            const pollInterval = 500; // 0.5 seconds
-            let timeWaited = 0;
-
-            while (timeWaited < maxWaitTime) {
-                await new Promise(resolve => setTimeout(resolve, pollInterval));
-                timeWaited += pollInterval;
-
-                if (await window.aistudio.hasSelectedApiKey()) {
-                     try {
-                        const client = getGeminiClient();
-                        if (client) {
-                            return client; // Success! We have a working client.
-                        }
-                    } catch (e) {
-                        // Ignore "invalid key" errors and continue polling, as the key might still be propagating.
-                        if (!(e instanceof Error && e.message.includes("Project Key is invalid"))) {
-                           throw e; // Rethrow other unexpected errors.
-                        }
-                    }
-                }
-            }
-
-            throw new Error("API key selection timed out. Please close the dialog and try again.");
-
-        } catch (e) {
-            console.error("Error connecting to AI service:", e);
-            const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
-            showNotification(`Failed to connect AI service: ${errorMessage}`, 'error');
-            return null;
-        }
     };
 
-
     const handleAddProduct = async (productName: string, productUrl: string) => {
-        const ai = await ensureAiServiceConnected();
+        const ai = await getAiClientOrPrompt();
         if (!ai) {
-            // Notification is handled within the connection function.
+            showNotification("Could not connect to Mastermind AI. Analysis cancelled.", 'error');
             return;
         }
 
@@ -124,7 +104,6 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
             id: `prod_${Date.now()}`,
             name: productName,
             url: productUrl,
-            // FIX: Replaced string literal with enum member to satisfy TypeScript type checking.
             status: ProductAnalysisStatus.ANALYZING,
             analysisStatus: initialAnalysisStatus(productName)
         };
@@ -151,7 +130,6 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
         try {
             const result = await runComprehensiveAnalysis(ai, productName, productUrl, onProgress);
             setProducts(prev => prev.map(p =>
-                // FIX: Replaced string literal with enum member to satisfy TypeScript type checking.
                 p.id === newProduct.id ? { ...p, status: ProductAnalysisStatus.COMPLETED, analysisResult: result, category: result.product_analysis.category } : p
             ));
             showNotification(`Analysis for "${productName}" completed successfully!`, 'success');
@@ -162,31 +140,23 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : "An unknown error occurred during analysis.";
             setProducts(prev => prev.map(p =>
-                // FIX: Replaced string literal with enum member to satisfy TypeScript type checking.
                 p.id === newProduct.id ? { ...p, status: ProductAnalysisStatus.FAILED } : p
             ));
-            // The modal shows the detailed error, so a generic notification is sufficient here.
-            if (!errorMessage.includes("Project Key is invalid")) {
-               showNotification(`Analysis failed for "${productName}".`, 'error');
-            } else {
-               showNotification(errorMessage, 'error');
-            }
+            showNotification(`Analysis failed for "${productName}".`, 'error');
         }
     };
     
     const handleEnhanceProduct = async (product: Product, feedback: string) => {
         if (!product.analysisResult) return;
 
-        const ai = await ensureAiServiceConnected();
-        if (!ai) {
-            return;
-        }
+        const ai = await getAiClientOrPrompt();
+        if (!ai) return;
         
         setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: true } : p));
         setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, enhancementLoading: true } : prev);
 
         try {
-            const newHtml = await enhanceHtmlContent(ai, product.name, product.analysisResult, product.analysisResult.final_output.html_content, feedback);
+            const newHtml = await enhanceHtmlContent(ai, product.name, product.url, product.analysisResult, product.analysisResult.final_output.html_content, feedback);
             
             const updatedProduct: Product = {
                 ...product,
@@ -211,6 +181,32 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
              setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, enhancementLoading: false } : prev);
         }
     };
+    
+    const handleGetSuggestions = async (product: Product) => {
+        if (!product.analysisResult) return;
+
+        const ai = await getAiClientOrPrompt();
+        if (!ai) return;
+        
+        setProducts(prev => prev.map(p => p.id === product.id ? { ...p, suggestionsLoading: true } : p));
+        setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, suggestionsLoading: true } : prev);
+
+        try {
+            const suggestions = await generateImprovementSuggestions(ai, product.name, product.analysisResult);
+            
+            const updatedProduct: Product = { ...product, suggestionsLoading: false, enhancementSuggestions: suggestions };
+
+            setProducts(prev => prev.map(p => p.id === product.id ? updatedProduct : p));
+            setInitialModalTab('improvements');
+            setSelectedProduct(updatedProduct);
+            showNotification(`Generated ${suggestions.length} new suggestions!`, 'success');
+
+        } catch (error) {
+            showNotification('Failed to get improvement suggestions.', 'error');
+             setProducts(prev => prev.map(p => p.id === product.id ? { ...p, suggestionsLoading: false } : p));
+             setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, suggestionsLoading: false } : prev);
+        }
+    };
 
 
     const handleDelete = (product: Product) => {
@@ -233,7 +229,6 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
 
     const handleExecuteAction = () => {
         if (productToConfirmAction && actionToConfirm) {
-            // FIX: Replaced string literals with enum members to satisfy TypeScript type checking.
             const newStatus = actionToConfirm === 'PUBLISH' ? ProductAnalysisStatus.PUBLISHED : ProductAnalysisStatus.COMPLETED;
             setProducts(products.map(p => p.id === productToConfirmAction.id ? { ...p, status: newStatus } : p));
             return `Product "${productToConfirmAction.name}" has been ${actionToConfirm.toLowerCase()}ed.`;
@@ -248,7 +243,6 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
             return matchesSearch && matchesStatus;
         });
     }, [products, searchTerm, filterStatus]);
-
 
     return (
         <div className="min-h-screen flex flex-col">
@@ -280,6 +274,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
                         onViewResults={setSelectedProduct}
                         onDelete={handleDelete}
                         onConfirmAction={handleConfirmAction}
+                        onGetSuggestions={handleGetSuggestions}
                     />
                 </div>
             </main>
@@ -298,12 +293,17 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
             {selectedProduct && (
                 <ResultsModal
                     isOpen={!!selectedProduct}
-                    onClose={() => setSelectedProduct(null)}
+                    onClose={() => {
+                        setSelectedProduct(null);
+                        setInitialModalTab('review');
+                    }}
                     product={selectedProduct}
                     onProductUpdate={(updatedProduct) => {
                          setProducts(products.map(p => p.id === updatedProduct.id ? updatedProduct : p));
                     }}
                     onEnhanceProduct={handleEnhanceProduct}
+                    onGetSuggestions={handleGetSuggestions}
+                    initialTab={initialModalTab}
                 />
             )}
 

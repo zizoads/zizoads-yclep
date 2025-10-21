@@ -7,23 +7,25 @@ import CloudArrowUpIcon from './icons/CloudArrowUpIcon';
 import CloudArrowDownIcon from './icons/CloudArrowDownIcon';
 import PlayCircleIcon from './icons/PlayCircleIcon';
 import ArrowPathIcon from './icons/ArrowPathIcon';
+import SparklesIcon from './icons/SparklesIcon';
 
 interface ProductListItemProps {
   product: Product;
   onViewResults: () => void;
   onDelete: () => void;
   onConfirmAction: (action: ConfirmedAction) => void;
+  onGetSuggestions: () => void;
 }
 
 const statusConfig = {
-    [ProductAnalysisStatus.PENDING]: { text: 'Pending', color: 'text-gray-400', bg: 'bg-gray-700/80' },
-    [ProductAnalysisStatus.ANALYZING]: { text: 'Analyzing...', color: 'text-yellow-300', bg: 'bg-yellow-900/50' },
-    [ProductAnalysisStatus.COMPLETED]: { text: 'Completed', color: 'text-green-300', bg: 'bg-green-900/50' },
-    [ProductAnalysisStatus.FAILED]: { text: 'Failed', color: 'text-red-300', bg: 'bg-red-900/50' },
-    [ProductAnalysisStatus.PUBLISHED]: { text: 'Published', color: 'text-indigo-300', bg: 'bg-indigo-900/50' },
+    [ProductAnalysisStatus.PENDING]: { text: 'Pending', color: 'text-gray-600', bg: 'bg-gray-200' },
+    [ProductAnalysisStatus.ANALYZING]: { text: 'Analyzing...', color: 'text-yellow-800', bg: 'bg-yellow-100' },
+    [ProductAnalysisStatus.COMPLETED]: { text: 'Completed', color: 'text-green-800', bg: 'bg-green-100' },
+    [ProductAnalysisStatus.FAILED]: { text: 'Failed', color: 'text-red-800', bg: 'bg-red-100' },
+    [ProductAnalysisStatus.PUBLISHED]: { text: 'Published', color: 'text-indigo-800', bg: 'bg-indigo-100' },
 };
 
-const ProductListItem: React.FC<ProductListItemProps> = ({ product, onViewResults, onDelete, onConfirmAction }) => {
+const ProductListItem: React.FC<ProductListItemProps> = ({ product, onViewResults, onDelete, onConfirmAction, onGetSuggestions }) => {
   const { text, color, bg } = statusConfig[product.status];
   const isAnalyzed = product.status === ProductAnalysisStatus.COMPLETED || product.status === ProductAnalysisStatus.PUBLISHED;
 
@@ -39,10 +41,10 @@ const ProductListItem: React.FC<ProductListItemProps> = ({ product, onViewResult
   );
 
   return (
-    <div className="bg-gray-900/50 p-4 rounded-lg flex flex-col sm:flex-row items-center justify-between gap-4 hover:bg-gray-700/50 transition-colors border border-transparent hover:border-indigo-500/30">
+    <div className="bg-white p-4 rounded-lg flex flex-col sm:flex-row items-center justify-between gap-4 hover:bg-gray-50 transition-colors border border-gray-200 hover:border-indigo-400">
       <div className="flex-grow w-full sm:w-auto">
-        <p className="font-semibold text-white">{product.name}</p>
-        <a href={product.url} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-400 hover:underline truncate">
+        <p className="font-semibold text-gray-900">{product.name}</p>
+        <a href={product.url} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-600 hover:underline truncate">
           {product.url}
         </a>
       </div>
@@ -53,21 +55,33 @@ const ProductListItem: React.FC<ProductListItemProps> = ({ product, onViewResult
         </div>
         <div className="flex items-center gap-2">
           {product.status === ProductAnalysisStatus.PENDING && (
-            <ActionButton onClick={() => {}} icon={<PlayCircleIcon className="w-5 h-5" />} label="Start Analysis (Not Implemented)" className="text-gray-400 bg-gray-600" disabled />
+            <ActionButton onClick={() => {}} icon={<PlayCircleIcon className="w-5 h-5" />} label="Start Analysis (Not Implemented)" className="text-gray-400 bg-gray-200" disabled />
           )}
 
           {isAnalyzed && (
             <>
-              <ActionButton onClick={onViewResults} icon={<EyeIcon className="w-5 h-5" />} label="View Results" className="text-blue-400 hover:bg-blue-900/50" />
-              {product.status === ProductAnalysisStatus.PUBLISHED ? (
-                <ActionButton onClick={() => onConfirmAction('UNPUBLISH')} icon={<CloudArrowDownIcon className="w-5 h-5" />} label="Unpublish" className="text-yellow-400 hover:bg-yellow-900/50" />
+              {product.suggestionsLoading ? (
+                  <div className="p-2 text-indigo-500" title="Getting suggestions...">
+                      <ArrowPathIcon className="w-5 h-5 animate-spin" />
+                  </div>
               ) : (
-                <ActionButton onClick={() => onConfirmAction('PUBLISH')} icon={<CloudArrowUpIcon className="w-5 h-5" />} label="Publish" className="text-green-400 hover:bg-green-900/50" />
+                  <ActionButton 
+                      onClick={onGetSuggestions} 
+                      icon={<SparklesIcon className="w-5 h-5" />} 
+                      label="Get Improvement Suggestions" 
+                      className="text-indigo-600 hover:bg-indigo-100" 
+                  />
+              )}
+              <ActionButton onClick={onViewResults} icon={<EyeIcon className="w-5 h-5" />} label="View Results" className="text-blue-600 hover:bg-blue-100" />
+              {product.status === ProductAnalysisStatus.PUBLISHED ? (
+                <ActionButton onClick={() => onConfirmAction('UNPUBLISH')} icon={<CloudArrowDownIcon className="w-5 h-5" />} label="Unpublish" className="text-yellow-600 hover:bg-yellow-100" />
+              ) : (
+                <ActionButton onClick={() => onConfirmAction('PUBLISH')} icon={<CloudArrowUpIcon className="w-5 h-5" />} label="Publish" className="text-green-600 hover:bg-green-100" />
               )}
             </>
           )}
 
-          <ActionButton onClick={onDelete} icon={<TrashIcon className="w-5 h-5" />} label="Delete" className="text-red-400 hover:bg-red-900/50" />
+          <ActionButton onClick={onDelete} icon={<TrashIcon className="w-5 h-5" />} label="Delete" className="text-red-600 hover:bg-red-100" />
         </div>
       </div>
     </div>

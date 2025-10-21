@@ -19,7 +19,7 @@ const filterOptions: { label: string; value: ProductAnalysisStatus | 'ALL' }[] =
 
 const DashboardControls: React.FC<DashboardControlsProps> = ({ searchTerm, setSearchTerm, filterStatus, setFilterStatus }) => {
   return (
-    <div className="bg-gray-800/50 p-4 rounded-lg shadow-lg flex flex-col sm:flex-row items-center gap-4">
+    <div className="bg-white p-4 rounded-lg shadow-md flex flex-col sm:flex-row items-center gap-4">
       <div className="relative w-full sm:w-auto sm:flex-grow">
         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
           <MagnifyingGlassIcon className="h-5 w-5 text-gray-400" />
@@ -29,7 +29,7 @@ const DashboardControls: React.FC<DashboardControlsProps> = ({ searchTerm, setSe
           placeholder="Search products..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="block w-full bg-gray-700 border border-gray-600 rounded-md shadow-sm py-2 pl-10 pr-3 text-white focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+          className="block w-full bg-gray-50 border border-gray-300 rounded-md shadow-sm py-2 pl-10 pr-3 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
         />
       </div>
       <div className="flex items-center gap-2 flex-wrap">
@@ -40,7 +40,7 @@ const DashboardControls: React.FC<DashboardControlsProps> = ({ searchTerm, setSe
             className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
               filterStatus === option.value
                 ? 'bg-indigo-600 text-white'
-                : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
             }`}
           >
             {option.label}

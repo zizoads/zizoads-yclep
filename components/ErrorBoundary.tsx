@@ -26,12 +26,12 @@ class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="w-full h-screen flex flex-col items-center justify-center bg-gray-900 text-red-400 p-8">
+        <div className="w-full h-screen flex flex-col items-center justify-center bg-gray-100 text-red-600 p-8">
           <h1 className="text-4xl font-bold mb-4">Oops! Something went wrong.</h1>
-          <p className="text-lg text-gray-300 mb-6">An unexpected error occurred while trying to render this page.</p>
-          <details className="bg-gray-800 p-4 rounded-lg w-full max-w-2xl text-left">
-            <summary className="cursor-pointer font-medium text-gray-400">Error Details</summary>
-            <pre className="mt-2 text-sm whitespace-pre-wrap">
+          <p className="text-lg text-gray-600 mb-6">An unexpected error occurred while trying to render this page.</p>
+          <details className="bg-gray-200 p-4 rounded-lg w-full max-w-2xl text-left">
+            <summary className="cursor-pointer font-medium text-gray-700">Error Details</summary>
+            <pre className="mt-2 text-sm whitespace-pre-wrap text-gray-800">
               {this.state.error && this.state.error.toString()}
               <br />
               {this.state.error?.stack}

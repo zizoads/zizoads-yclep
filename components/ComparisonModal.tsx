@@ -20,16 +20,16 @@ const ComparisonModal: React.FC<ComparisonModalProps> = ({ items, onClose }) => 
     
     const renderValue = (product: Product, key: string) => {
         const analysis = product.analysisResult?.product_analysis;
-        if (!analysis) return <span className="text-gray-500">N/A</span>;
+        if (!analysis) return <span className="text-gray-400">N/A</span>;
         
         const value = analysis[key as keyof typeof analysis];
 
         if (key === 'overall_score') {
             const score = value as number;
             const getColor = () => {
-                if (score >= 80) return 'text-green-400';
-                if (score >= 60) return 'text-yellow-400';
-                return 'text-red-400';
+                if (score >= 80) return 'text-green-600';
+                if (score >= 60) return 'text-yellow-600';
+                return 'text-red-600';
             };
             return <span className={`font-bold text-2xl ${getColor()}`}>{value}</span>;
         }
@@ -48,16 +48,16 @@ const ComparisonModal: React.FC<ComparisonModalProps> = ({ items, onClose }) => 
 
     return (
         <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
-            <div className="bg-gray-800 rounded-lg shadow-xl w-full max-w-6xl h-[90vh] flex flex-col">
-                <header className="p-4 flex items-center justify-between border-b border-gray-700">
-                    <h2 className="text-2xl font-bold text-white">Product Comparison</h2>
-                    <button onClick={onClose} className="text-gray-400 hover:text-white">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-6xl h-[90vh] flex flex-col">
+                <header className="p-4 flex items-center justify-between border-b border-gray-200">
+                    <h2 className="text-2xl font-bold text-gray-900">Product Comparison</h2>
+                    <button onClick={onClose} className="text-gray-400 hover:text-gray-800">
                         <XCircleIcon className="w-8 h-8" />
                     </button>
                 </header>
                 <div className="flex-grow overflow-auto">
-                    <table className="w-full text-sm text-left text-gray-300">
-                        <thead className="text-xs text-gray-400 uppercase bg-gray-700/50 sticky top-0">
+                    <table className="w-full text-sm text-left text-gray-600">
+                        <thead className="text-xs text-gray-700 uppercase bg-gray-100 sticky top-0">
                             <tr>
                                 <th scope="col" className="px-6 py-3 w-1/5">Attribute</th>
                                 {items.map(item => (
@@ -69,8 +69,8 @@ const ComparisonModal: React.FC<ComparisonModalProps> = ({ items, onClose }) => 
                         </thead>
                         <tbody>
                             {attributes.map(attr => (
-                                <tr key={attr.key} className="bg-gray-800 border-b border-gray-700 hover:bg-gray-700/50">
-                                    <th scope="row" className="px-6 py-4 font-medium text-white whitespace-nowrap align-top">
+                                <tr key={attr.key} className="bg-white border-b border-gray-200 hover:bg-gray-50">
+                                    <th scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap align-top">
                                         {attr.label}
                                     </th>
                                     {items.map(item => (
@@ -80,13 +80,13 @@ const ComparisonModal: React.FC<ComparisonModalProps> = ({ items, onClose }) => 
                                     ))}
                                 </tr>
                             ))}
-                             <tr className="bg-gray-800">
-                                 <th scope="row" className="px-6 py-4 font-medium text-white whitespace-nowrap"></th>
+                             <tr className="bg-white">
+                                 <th scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap"></th>
                                  {items.map(item => (
                                      <td key={item.id} className="px-6 py-4">
                                          <a
                                             href={`#/site/product/${item.id}`}
-                                            className="font-medium text-indigo-400 hover:underline"
+                                            className="font-medium text-indigo-600 hover:underline"
                                           >
                                             View Full Review &rarr;
                                           </a>

@@ -8,13 +8,13 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ publishedCount }) => {
   return (
-    <header className="bg-gray-900/60 backdrop-blur-lg border-b border-white/10 sticky top-0 z-20">
+    <header className="bg-white/80 backdrop-blur-lg border-b border-gray-200 sticky top-0 z-20">
       <div className="container mx-auto px-4 md:px-8 py-4 flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <SparklesIcon className="w-8 h-8 text-indigo-400" />
-          <h1 className="text-2xl font-bold tracking-tight text-white">
-            <span className="text-indigo-400">Y</span>clep 
-            <span className="text-sm font-light text-gray-400 ms-2 hidden sm:inline">Admin Dashboard</span>
+          <SparklesIcon className="w-8 h-8 text-indigo-500" />
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+            <span className="text-indigo-500">Y</span>clep 
+            <span className="text-sm font-light text-gray-500 ms-2 hidden sm:inline">Admin Dashboard</span>
           </h1>
         </div>
         <a 
@@ -23,7 +23,7 @@ const Header: React.FC<HeaderProps> = ({ publishedCount }) => {
         >
             <GlobeAltIcon className="w-5 h-5 transition-transform duration-300 group-hover:rotate-6" />
             <span>View Public Site</span>
-            <span className={`absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-white ring-2 ring-gray-800 transition-all ${publishedCount > 0 ? 'bg-green-500 scale-100' : 'bg-gray-500 scale-90'}`}>
+            <span className={`absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-white ring-2 ring-white transition-all ${publishedCount > 0 ? 'bg-green-500 scale-100' : 'bg-gray-500 scale-90'}`}>
                 {publishedCount}
             </span>
         </a>

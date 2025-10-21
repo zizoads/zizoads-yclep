@@ -17,10 +17,10 @@ const Gauge: React.FC<{ label: string; value: number; max: number; isLowerBetter
     return (
         <div>
             <div className="flex justify-between items-center mb-1">
-                <span className="text-xs font-medium text-gray-400">{label}</span>
-                <span className="text-sm font-semibold text-white">{value.toFixed(isLowerBetter ? 2 : 0)}</span>
+                <span className="text-xs font-medium text-gray-500">{label}</span>
+                <span className="text-sm font-semibold text-gray-900">{value.toFixed(isLowerBetter ? 2 : 0)}</span>
             </div>
-            <div className="w-full bg-gray-600 rounded-full h-2.5">
+            <div className="w-full bg-gray-200 rounded-full h-2.5">
                 <div className={`${getBarColor()} h-2.5 rounded-full`} style={{ width: `${percentage}%`, transition: 'width 0.5s ease-in-out' }}></div>
             </div>
         </div>

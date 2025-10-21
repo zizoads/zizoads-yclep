@@ -14,10 +14,10 @@ interface AnalysisModalProps {
 
 const StageStatusIcon: React.FC<{ status: AgentStatus['status'] }> = ({ status }) => {
     switch (status) {
-        case 'completed': return <CheckCircleIcon className="w-6 h-6 text-green-400" />;
-        case 'running': return <ServerIcon className="w-6 h-6 text-indigo-400 animate-pulse" />;
-        case 'failed': return <XCircleIcon className="w-6 h-6 text-red-400" />;
-        case 'pending': return <ClockIcon className="w-6 h-6 text-gray-500" />;
+        case 'completed': return <CheckCircleIcon className="w-6 h-6 text-green-500" />;
+        case 'running': return <ServerIcon className="w-6 h-6 text-indigo-500 animate-pulse" />;
+        case 'failed': return <XCircleIcon className="w-6 h-6 text-red-500" />;
+        case 'pending': return <ClockIcon className="w-6 h-6 text-gray-400" />;
         default: return null;
     }
 };
@@ -41,16 +41,16 @@ const AnalysisModal: React.FC<AnalysisModalProps> = ({ isOpen, onClose, analysis
 
   return (
     <div 
-        className={`fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0'}`}
+        className={`fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 transition-opacity duration-300 ${show ? 'opacity-100' : 'opacity-0'}`}
         onClick={onClose}
     >
       <div 
-        className={`bg-gray-900 rounded-xl shadow-2xl p-6 sm:p-8 w-full max-w-md border border-indigo-500/30 transition-all duration-300 transform ${show ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}
+        className={`bg-white rounded-xl shadow-2xl p-6 sm:p-8 w-full max-w-md border border-gray-200 transition-all duration-300 transform ${show ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}
         onClick={e => e.stopPropagation()}
       >
         <div className="text-center">
-            <h2 className="text-2xl font-bold text-white mb-1">AI Mastermind: Online</h2>
-            <p className="text-sm text-gray-400 mb-6">Analyzing: <span className="font-semibold text-indigo-400">{analysisStatus.productName}</span></p>
+            <h2 className="text-2xl font-bold text-gray-900 mb-1">AI Mastermind: Online</h2>
+            <p className="text-sm text-gray-500 mb-6">Analyzing: <span className="font-semibold text-indigo-600">{analysisStatus.productName}</span></p>
         </div>
         
         <div className="space-y-3">
@@ -61,14 +61,14 @@ const AnalysisModal: React.FC<AnalysisModalProps> = ({ isOpen, onClose, analysis
             const isFailed = stage.status === 'failed';
 
             return (
-                <div key={agent} className={`flex items-center space-x-4 p-3 rounded-lg transition-all duration-300 ${isRunning ? 'bg-indigo-500/20' : ''}`}>
+                <div key={agent} className={`flex items-center space-x-4 p-3 rounded-lg transition-all duration-300 ${isRunning ? 'bg-indigo-50' : ''}`}>
                     <div className={`flex-shrink-0 transition-all duration-300 ${isRunning ? 'scale-110' : ''}`}>
                         <StageStatusIcon status={stage.status} />
                     </div>
                     <div className="flex-grow">
-                        <p className={`font-medium transition-colors duration-300 ${isCompleted ? 'text-gray-500 line-through' : 'text-gray-200'}`}>{title}</p>
+                        <p className={`font-medium transition-colors duration-300 ${isCompleted ? 'text-gray-400 line-through' : 'text-gray-700'}`}>{title}</p>
                         {isFailed && (
-                            <p className="text-xs text-red-400 mt-1">{stage.error}</p>
+                            <p className="text-xs text-red-500 mt-1">{stage.error}</p>
                         )}
                     </div>
                 </div>
@@ -78,13 +78,13 @@ const AnalysisModal: React.FC<AnalysisModalProps> = ({ isOpen, onClose, analysis
         
         <div className="mt-8 text-center h-10 flex items-center justify-center">
             {isCompleted && (
-                 <p className="text-green-400 font-semibold flex items-center"><CheckCircleIcon className="w-5 h-5 mr-2" /> Analysis complete. Finalizing...</p>
+                 <p className="text-green-500 font-semibold flex items-center"><CheckCircleIcon className="w-5 h-5 mr-2" /> Analysis complete. Finalizing...</p>
             )}
             {hasFailed && (
                  <button onClick={onClose} className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-md">Close</button>
             )}
             {!isCompleted && !hasFailed && runningStage && (
-                <p className="text-indigo-400 animate-pulse text-sm">Executing: {runningStage.title}</p>
+                <p className="text-indigo-600 animate-pulse text-sm">Executing: {runningStage.title}</p>
             )}
         </div>
       </div>

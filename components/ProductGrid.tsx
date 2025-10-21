@@ -23,9 +23,9 @@ const ProductGrid: React.FC<ProductGridProps> = ({ products, onToggleCompare, co
                     ))}
                 </div>
             ) : (
-                <div className="text-center py-20 bg-gray-800/50 rounded-lg">
-                    <h2 className="text-2xl font-bold text-white">No Products Found</h2>
-                    <p className="text-gray-400 mt-2">Try adjusting your search or filter criteria.</p>
+                <div className="text-center py-20 bg-gray-50 rounded-lg border border-gray-200">
+                    <h2 className="text-2xl font-bold text-gray-900">No Products Found</h2>
+                    <p className="text-gray-500 mt-2">Try adjusting your search or filter criteria.</p>
                 </div>
             )}
         </div>

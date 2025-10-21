@@ -12,7 +12,7 @@ import { getMockAnalysisResult } from './utils/mockData';
 
 const App: React.FC = () => {
   const [route, setRoute] = useState(window.location.hash || '#/site');
-  const [isAdmin, setIsAdmin] = useState(sessionStorage.getItem('isAdmin') === 'true');
+  const [isAdmin, setIsAdmin] = useState(true); // Always show admin for testing
   
   // A mock product list. In a real app, this would be fetched from a backend.
   const [products, setProducts] = useState<Product[]>(() => {
@@ -48,10 +48,13 @@ const App: React.FC = () => {
       setRoute(window.location.hash || '#/site');
     };
     window.addEventListener('hashchange', handleHashChange);
+    // Set initial route based on hash
+    handleHashChange();
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
   const handleLoginSuccess = () => {
+    // This function remains but won't be called since login is bypassed.
     sessionStorage.setItem('isAdmin', 'true');
     setIsAdmin(true);
     window.location.hash = '#/admin';
@@ -74,8 +77,8 @@ const App: React.FC = () => {
     <ErrorBoundary>
         <NotificationProvider>
             <div 
-              className="bg-gray-900 text-gray-100 min-h-screen font-sans"
-              style={{ background: 'radial-gradient(ellipse at top, #1f2937, #111827)'}}
+              className="bg-gray-100 text-gray-800 min-h-screen font-sans"
+              style={{ background: 'radial-gradient(ellipse at top, #f9fafb, #e5e7eb)'}}
             >
                 {renderContent()}
                 <Notification />

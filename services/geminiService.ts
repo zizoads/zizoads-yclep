@@ -25,9 +25,11 @@ export const getGeminiClient = () => {
 
 const analysisSchema = {
     type: Type.OBJECT,
+    required: ['product_analysis', 'competitor_analysis', 'seo_metadata'],
     properties: {
         product_analysis: {
             type: Type.OBJECT,
+            required: ['category', 'target_audience', 'key_features', 'pros', 'cons', 'summary', 'verdict', 'overall_score'],
             properties: {
                 category: { type: Type.STRING, description: 'A single, relevant product category.' },
                 target_audience: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'A list of target audience demographics.' },
@@ -41,11 +43,13 @@ const analysisSchema = {
         },
         competitor_analysis: {
             type: Type.OBJECT,
+            required: ['top_competitors', 'strategy_summary', 'identified_keywords'],
             properties: {
                 top_competitors: {
                     type: Type.ARRAY,
                     items: {
                         type: Type.OBJECT,
+                        required: ['url', 'title', 'strengths'],
                         properties: {
                             url: { type: Type.STRING },
                             title: { type: Type.STRING },
@@ -59,6 +63,7 @@ const analysisSchema = {
         },
         seo_metadata: {
             type: Type.OBJECT,
+            required: ['title', 'meta_description', 'meta_keywords', 'seo_score'],
             properties: {
                 title: { type: Type.STRING },
                 meta_description: { type: Type.STRING },
@@ -78,6 +83,13 @@ const qualitySchema = {
         anomaly_score: { type: Type.NUMBER, description: 'A score from 0.0-1.0 for data anomaly, where lower is better.' },
     },
 };
+
+const suggestionsSchema = {
+    type: Type.ARRAY,
+    items: { type: Type.STRING },
+    description: 'A list of 3-5 improvement suggestions as strings.'
+};
+
 
 type ProgressCallback = (stage: AgentName, status: 'running' | 'completed' | 'failed', error?: string) => void;
 
@@ -181,21 +193,32 @@ const runHtmlGenerationAgent = async (
 ): Promise<string> => {
     onProgress('ai_html_generation', 'running');
     const prompt = `
-      Generate a complete, modern, and visually appealing HTML landing page for a review of the product "${productName}".
-      Use the following detailed analysis data to inform the content:
+      You are an expert web designer and copywriter specializing in high-converting affiliate marketing landing pages.
+      Generate a complete, professional, and trustworthy HTML landing page for a review of the product "${productName}".
+      Use the following detailed analysis data to craft the content and structure:
       ${JSON.stringify(analysisData, null, 2)}
 
-      The HTML page MUST be a single, self-contained file.
-      It MUST use Tailwind CSS via a CDN link (<script src="https://cdn.tailwindcss.com"></script>) for all styling.
-      The design should be clean, professional, and trustworthy, with a dark theme (e.g., bg-gray-900 text-white).
-      Include the following sections:
-      - A compelling headline.
-      - The overall score prominently displayed.
-      - A summary of the verdict.
-      - Sections for key features, pros, and cons.
-      - A clear call-to-action (CTA) button that links to this URL: ${productUrl}. The button text should be "Check Price & Buy Now".
-      - Do NOT include any placeholder text like "[Image of Product]". Be descriptive instead.
-      - Make the page content rich and based on the provided analysis.
+      **Design & Style Guidelines (CRITICAL):**
+      1.  **Theme:** Use a clean, modern, and professional **light theme**. The main background should be white (\`bg-white\`) or off-white (\`bg-gray-50\`).
+      2.  **CSS:** The page MUST be a single, self-contained HTML file. Use Tailwind CSS via the CDN (\`<script src="https://cdn.tailwindcss.com"></script>\`) for all styling.
+      3.  **Typography:** Use a highly readable, professional font stack like Inter. Ensure good contrast and font hierarchy (clear H1, H2, H3, etc.). The tone should be authoritative yet approachable and human.
+      4.  **Color Palette:** Use a primary color for buttons and highlights (e.g., Indigo, hex #4f46e5). Use neutral grays for text and secondary elements.
+      5.  **Icons:** Use inline SVG icons (like Heroicons) to improve visual appeal and break up text. For example, use checkmarks for pros and 'x' marks for cons.
+      6.  **Responsiveness:** The layout must be fully responsive and look great on both mobile and desktop devices.
+      7.  **Images:** Do NOT include placeholder images like \`[Image of Product]\`. Instead, create visually appealing descriptive sections or use abstract background patterns if necessary.
+
+      **Content Structure (MANDATORY):**
+      1.  **Header:** A simple header with the product name or review site name (Yclep Reviews).
+      2.  **Hero Section:** A powerful, engaging headline. A subheading that summarizes the main benefit. Display the \`overall_score\` prominently in a visually appealing way (e.g., a large circle or badge). Include a primary Call-to-Action (CTA) button.
+      3.  **Quick Verdict/Summary:** A short, scannable section with the main verdict from the analysis, highlighted in a styled box.
+      4.  **Pros and Cons:** A visually distinct two-column layout. Use icons for each point.
+      5.  **Key Features Deep Dive:** A detailed section that elaborates on the \`key_features\`. Use cards or a grid layout for this to make it easy to read.
+      6.  **"Is the ${productName} Right for You?":** A section addressing the \`target_audience\`.
+      7.  **Competitor Comparison:** Briefly mention how it stacks up against the competitors listed in the analysis. This builds trust.
+      8.  **Final Verdict:** An in-depth conclusion that reiterates the main points and provides a final recommendation.
+      9.  **Call to Action (CTA):** Include at least two CTA buttons on the page. All primary purchase CTAs MUST use this exact affiliate link in the href attribute: \`${productUrl}\`.
+
+      Your final output must be ONLY the raw HTML code, starting with \`<!DOCTYPE html>\` and ending with \`</html>\`. Do not wrap it in markdown.
     `;
     const response = await ai.models.generateContent({
         model: 'gemini-2.5-pro',
@@ -250,13 +273,14 @@ export const runComprehensiveAnalysis = async (
 export const enhanceHtmlContent = async (
     ai: GoogleGenAI,
     productName: string,
+    productUrl: string,
     analysisResult: AnalysisResult,
     currentHtml: string,
     feedback: string
 ): Promise<string> => {
     
     const prompt = `
-      You are an expert web developer. Your task is to update an existing HTML landing page based on user feedback.
+      You are an expert web developer and copywriter. Your task is to update an existing HTML landing page based on user feedback.
       Product Name: ${productName}
       Original Analysis Data: ${JSON.stringify(analysisResult, null, 2)}
       
@@ -270,7 +294,8 @@ export const enhanceHtmlContent = async (
       Please apply the requested changes from the feedback to the HTML code.
       - Maintain the overall structure and content based on the original analysis.
       - Ensure the output is a single, complete, self-contained HTML file.
-      - Continue using Tailwind CSS from the CDN for styling.
+      - Continue using a light theme and Tailwind CSS from the CDN for styling.
+      - CRITICAL: Ensure all primary call-to-action buttons correctly link to the affiliate URL: ${productUrl}.
       - Return ONLY the raw HTML code, with no extra explanations or markdown formatting like \`\`\`html.
     `;
 
@@ -285,6 +310,41 @@ export const enhanceHtmlContent = async (
         return cleanedHtml;
     } catch (error) {
         console.error("Error enhancing HTML content:", error);
+        throw error;
+    }
+};
+
+export const generateImprovementSuggestions = async (
+    ai: GoogleGenAI,
+    productName: string,
+    analysisResult: AnalysisResult,
+): Promise<string[]> => {
+    
+    const prompt = `
+      You are an expert SEO and Conversion Rate Optimization (CRO) agent.
+      Based on the provided comprehensive analysis for the product '${productName}', suggest 3-5 specific, actionable improvements for its landing page.
+      Frame these suggestions as if you're advising a colleague. Focus on enhancing the headline, strengthening the call-to-action, or incorporating missing keywords from the competitor analysis.
+      
+      Analysis Data:
+      ${JSON.stringify(analysisResult, null, 2)}
+
+      Return your response as a valid JSON array of strings. Each string in the array should be a single, complete suggestion.
+    `;
+
+    try {
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-pro',
+            contents: prompt,
+             config: {
+                responseMimeType: 'application/json',
+                responseSchema: suggestionsSchema,
+            },
+        });
+        
+        return JSON.parse(response.text) as string[];
+
+    } catch (error) {
+        console.error("Error generating improvement suggestions:", error);
         throw error;
     }
 };

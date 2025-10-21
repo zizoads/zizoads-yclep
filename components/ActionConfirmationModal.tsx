@@ -26,7 +26,7 @@ const actionConfig = {
         title: 'Unpublish Product',
         message: 'Are you sure you want to unpublish this product? It will be removed from the public site.',
         Icon: CloudArrowDownIcon,
-        buttonClass: 'bg-yellow-600 hover:bg-yellow-700 focus:ring-yellow-500',
+        buttonClass: 'bg-yellow-500 hover:bg-yellow-600 focus:ring-yellow-500',
         buttonText: 'Unpublish',
         color: 'yellow'
     }
@@ -50,21 +50,21 @@ const ActionConfirmationModal: React.FC<ActionConfirmationModalProps> = ({ produ
 
     return (
         <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
-            <div className="bg-gray-800 rounded-lg shadow-xl p-6 sm:p-8 w-full max-w-md text-center">
-                <div className={`mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-${config.color}-900/50`}>
+            <div className="bg-white rounded-lg shadow-xl p-6 sm:p-8 w-full max-w-md text-center">
+                <div className={`mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-${config.color}-100`}>
                     {isConfirmed ? 
-                        <CheckCircleIcon className={`h-6 w-6 text-${config.color}-400`} /> :
-                        <config.Icon className={`h-6 w-6 text-${config.color}-400`} aria-hidden="true" />
+                        <CheckCircleIcon className={`h-6 w-6 text-${config.color}-600`} /> :
+                        <config.Icon className={`h-6 w-6 text-${config.color}-600`} aria-hidden="true" />
                     }
                 </div>
                 <div className="mt-3 text-center sm:mt-5">
-                    <h3 className="text-lg leading-6 font-medium text-white" id="modal-title">
+                    <h3 className="text-lg leading-6 font-medium text-gray-900" id="modal-title">
                         {isConfirmed ? 'Success!' : config.title}
                     </h3>
                     <div className="mt-2">
-                        <p className="text-sm text-gray-400">
+                        <p className="text-sm text-gray-500">
                             {isConfirmed ? (
-                                <>Product <strong className="font-bold text-gray-200">"{product.name}"</strong> has been successfully {actionType.toLowerCase()}ed.</>
+                                <>Product <strong className="font-bold text-gray-800">"{product.name}"</strong> has been successfully {actionType.toLowerCase()}ed.</>
                             ) : (
                                 <>{config.message}</>
                             )}
@@ -77,7 +77,7 @@ const ActionConfirmationModal: React.FC<ActionConfirmationModalProps> = ({ produ
                         {actionType === 'PUBLISH' && (
                              <button
                                 type="button"
-                                className="w-full inline-flex justify-center items-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-indigo-500 sm:text-sm"
+                                className="w-full inline-flex justify-center items-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-indigo-500 sm:text-sm"
                                 onClick={handleViewPublicPage}
                             >
                                 View Public Page <ArrowTopRightOnSquareIcon className="w-4 h-4 ml-2"/>
@@ -85,7 +85,7 @@ const ActionConfirmationModal: React.FC<ActionConfirmationModalProps> = ({ produ
                         )}
                         <button
                             type="button"
-                            className="w-full inline-flex justify-center rounded-md border border-gray-600 shadow-sm px-4 py-2 bg-gray-700 text-base font-medium text-gray-200 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-indigo-500 sm:text-sm"
+                            className="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-indigo-500 sm:text-sm"
                             onClick={onCancel}
                         >
                             Close
@@ -95,14 +95,14 @@ const ActionConfirmationModal: React.FC<ActionConfirmationModalProps> = ({ produ
                     <div className="mt-5 sm:mt-6 flex flex-col sm:flex-row-reverse gap-3">
                         <button
                             type="button"
-                            className={`w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 sm:text-sm ${config.buttonClass}`}
+                            className={`w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white sm:text-sm ${config.buttonClass}`}
                             onClick={handleConfirm}
                         >
                             {config.buttonText}
                         </button>
                         <button
                             type="button"
-                            className="w-full inline-flex justify-center rounded-md border border-gray-600 shadow-sm px-4 py-2 bg-gray-700 text-base font-medium text-gray-200 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-indigo-500 sm:text-sm"
+                            className="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-indigo-500 sm:text-sm"
                             onClick={onCancel}
                         >
                             Cancel

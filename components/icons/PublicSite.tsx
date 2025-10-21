@@ -97,8 +97,8 @@ const PublicSite: React.FC<PublicSiteProps> = ({ products, route, isAdmin }) => 
         <main className="flex-grow">
           <div className="container mx-auto p-4 md:p-8 flex-grow">
             <div className="text-center py-20">
-              <h1 className="text-4xl font-bold text-white">Product Not Found</h1>
-              <p className="text-gray-400 mt-4">The product you are looking for does not exist or has not been published.</p>
+              <h1 className="text-4xl font-bold text-gray-900">Product Not Found</h1>
+              <p className="text-gray-500 mt-4">The product you are looking for does not exist or has not been published.</p>
               <a href="#/site" className="mt-6 inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded">Back to Homepage</a>
             </div>
           </div>
@@ -109,7 +109,7 @@ const PublicSite: React.FC<PublicSiteProps> = ({ products, route, isAdmin }) => 
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen bg-white">
       <PublicHeader isAdmin={isAdmin} searchTerm={searchTerm} onSearchChange={setSearchTerm} />
       <main className="flex-grow">
         <Hero />
@@ -123,8 +123,8 @@ const PublicSite: React.FC<PublicSiteProps> = ({ products, route, isAdmin }) => 
                 onSortChange={setSortOption}
             />
              {selectedCategory !== 'all' && (
-                <h2 className="text-2xl font-bold text-white mb-6 capitalize">
-                    Showing Products in: <span className="text-indigo-400">{selectedCategory}</span>
+                <h2 className="text-2xl font-bold text-gray-900 mb-6 capitalize">
+                    Showing Products in: <span className="text-indigo-600">{selectedCategory}</span>
                 </h2>
             )}
             <ProductGrid 

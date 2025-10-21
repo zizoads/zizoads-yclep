@@ -10,9 +10,9 @@ const ReviewScorecard: React.FC<ReviewScorecardProps> = ({ score }) => {
   const offset = circumference - (percentage / 100) * circumference;
 
   const getColor = () => {
-    if (percentage >= 80) return 'text-green-400';
-    if (percentage >= 60) return 'text-yellow-400';
-    return 'text-red-400';
+    if (percentage >= 80) return 'text-green-500';
+    if (percentage >= 60) return 'text-yellow-500';
+    return 'text-red-500';
   };
 
   return (
@@ -20,7 +20,7 @@ const ReviewScorecard: React.FC<ReviewScorecardProps> = ({ score }) => {
       <div className="relative inline-flex items-center justify-center">
         <svg className="w-32 h-32" viewBox="0 0 100 100">
           <circle
-            className="text-gray-700"
+            className="text-gray-200"
             strokeWidth="10"
             stroke="currentColor"
             fill="transparent"

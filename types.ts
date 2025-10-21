@@ -77,6 +77,8 @@ export interface Product {
   category?: string; // Derived after analysis
   isEnhanced?: boolean;
   enhancementLoading?: boolean;
+  enhancementSuggestions?: string[];
+  suggestionsLoading?: boolean;
 }
 
 export type SortOption = 'score' | 'name' | 'newest';
