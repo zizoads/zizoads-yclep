@@ -1,4 +1,5 @@
 
+
 import { GoogleGenAI, Type } from "@google/genai";
 import type {
     AgentName,
@@ -9,14 +10,9 @@ import type {
 } from '../types';
 
 // Helper function to create a new Gemini client instance.
-// This function assumes the API key is present in the environment.
-export const getGeminiClient = () => {
-    const apiKey = process.env.API_KEY;
-    if (!apiKey) {
-        // This error will be caught by the component and shown to the user.
-        throw new Error("Mastermind AI service is not configured. API Key is missing.");
-    }
-    return new GoogleGenAI({ apiKey });
+const getGeminiClient = () => {
+    // A new client is created for each operation to ensure the most up-to-date API key is used from the environment.
+    return new GoogleGenAI({ apiKey: process.env.API_KEY });
 };
 
 // Define response schemas for structured JSON output from Gemini.
@@ -91,7 +87,7 @@ const suggestionsSchema = {
 const trendSpottingSchema = {
     type: Type.ARRAY,
     items: { type: Type.STRING },
-    description: 'A list of 5 SEO-friendly, trending article titles.'
+    description: 'A list of 5 SEO-friendly, trending article titles relevant to affiliate marketing topics like "home goods", "tech gadgets", "fitness supplements", or "online courses".'
 };
 
 
@@ -119,7 +115,7 @@ const articleSchema = {
     type: Type.OBJECT,
     properties: {
         title: { type: Type.STRING, description: 'A compelling, SEO-friendly title for the article.' },
-        html_content: { type: Type.STRING, description: 'The article content as an HTML string, wrapped in a single <article> tag. It should be styled with Tailwind CSS classes but must NOT include <html>, <head>, or <body> tags.' },
+        html_content: { type: Type.STRING, description: 'The article content as a well-structured HTML string, wrapped in a single <article> tag. It should be styled with Tailwind CSS classes for a professional look (e.g., using prose classes) but must NOT include <html>, <head>, or <body> tags.' },
         suggested_categories: {
             type: Type.ARRAY,
             items: { type: Type.STRING },
@@ -313,12 +309,12 @@ const runDistributionContentAgent = async (
 
 // Orchestrator: Manages the multi-agent pipeline
 export const runComprehensiveAnalysis = async (
-    ai: GoogleGenAI,
     productName: string,
     productUrl: string,
     onProgress: ProgressCallback
 ): Promise<AnalysisResult> => {
     try {
+        const ai = getGeminiClient();
         const finalResult: Partial<AnalysisResult> = {};
 
         // Stage 1: Harvest raw data
@@ -345,19 +341,20 @@ export const runComprehensiveAnalysis = async (
     } catch (error) {
         console.error("Gemini service error:", error);
         const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+        
         // Fail all stages that might have been running or pending
         onProgress('ai_data_harvesting', 'failed', errorMessage);
         onProgress('ai_quality_filtering', 'failed', errorMessage);
         onProgress('ai_semantic_analysis', 'failed', errorMessage);
         onProgress('ai_html_generation', 'failed', errorMessage);
         onProgress('ai_distribution_content_generation', 'failed', errorMessage);
+        
         throw error;
     }
 };
 
 
 export const enhanceHtmlContent = async (
-    ai: GoogleGenAI,
     productName: string,
     productUrl: string,
     analysisResult: AnalysisResult,
@@ -386,6 +383,7 @@ export const enhanceHtmlContent = async (
     `;
 
     try {
+        const ai = getGeminiClient();
         const response = await ai.models.generateContent({
             model: 'gemini-2.5-pro',
             contents: prompt,
@@ -401,98 +399,96 @@ export const enhanceHtmlContent = async (
 };
 
 export const generateImprovementSuggestions = async (
-    ai: GoogleGenAI,
     productName: string,
     analysisResult: AnalysisResult,
 ): Promise<string[]> => {
     
     const prompt = `
       You are an expert SEO and Conversion Rate Optimization (CRO) agent.
-      Based on the provided comprehensive analysis for the product '${productName}', suggest 3-5 specific, actionable improvements for its landing page.
-      Frame these suggestions as if you're advising a colleague. Focus on enhancing the headline, strengthening the call-to-action, or incorporating missing keywords from the competitor analysis.
+      Based on the provided comprehensive analysis for the product '${productName}', generate a list of 3-5 specific, actionable suggestions to improve the generated landing page for higher rankings and better user engagement.
       
       Analysis Data:
       ${JSON.stringify(analysisResult, null, 2)}
-
-      Return your response as a valid JSON array of strings. Each string in the array should be a single, complete suggestion.
+      
+      Focus on suggestions like adding a specific FAQ, rephrasing a headline for better keyword targeting, or suggesting a new content section. Frame each suggestion as a command.
+      
+      Return a JSON array of strings.
     `;
 
     try {
+        const ai = getGeminiClient();
         const response = await ai.models.generateContent({
-            model: 'gemini-2.5-pro',
+            model: 'gemini-2.5-flash',
             contents: prompt,
-             config: {
+            config: {
                 responseMimeType: 'application/json',
                 responseSchema: suggestionsSchema,
-            },
+            }
         });
-        
-        return JSON.parse(response.text) as string[];
 
+        return JSON.parse(response.text) as string[];
     } catch (error) {
-        console.error("Error generating improvement suggestions:", error);
+        console.error("Error generating suggestions:", error);
         throw error;
     }
 };
 
-// New Agent: Proactive Trend-Spotting Agent
-export const runTrendSpottingAgent = async (ai: GoogleGenAI): Promise<string[]> => {
+// Content Hub Agent: Trend Spotting
+export const runTrendSpottingAgent = async (): Promise<string[]> => {
     const prompt = `
-      You are a proactive Trend-Spotting AI Agent specializing in consumer technology.
-      Your mission is to identify emerging trends, popular topics, and highly-searched questions that are relevant for a tech review and affiliate marketing website.
-      Use Google Search to find what's currently trending.
-      
-      Based on your research, generate a list of 5 compelling, SEO-friendly article titles. These titles should be designed to attract high organic traffic.
-      Examples of good titles:
-      - "The Ultimate Guide to Choosing a Gaming Laptop in 2024"
-      - "Are Noise-Cancelling Headphones Worth It? A Deep Dive"
-      - "Smart Home Showdown: Google Home vs. Amazon Alexa"
-
-      Return your response as a valid JSON array of strings.
+        You are an SEO and Content Strategist AI. Your goal is to identify emerging trends and hot topics in the affiliate marketing space.
+        Scan the web for current trends related to product reviews in niches like consumer electronics, home goods, software, and fitness.
+        
+        Generate a list of 5 clickable, SEO-friendly article titles that an affiliate review site could write about.
+        Focus on topics that are gaining traction right now.
+        
+        Return a JSON array of 5 string titles.
     `;
-
-    const response = await ai.models.generateContent({
-        model: 'gemini-2.5-pro',
-        contents: prompt,
-        config: {
-            tools: [{ googleSearch: {} }],
-            responseMimeType: 'application/json',
-            responseSchema: trendSpottingSchema,
-        },
-    });
-
-    return JSON.parse(response.text) as string[];
+    try {
+        const ai = getGeminiClient();
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-pro',
+            contents: prompt,
+            config: {
+                tools: [{ googleSearch: {} }],
+                responseMimeType: 'application/json',
+                responseSchema: trendSpottingSchema,
+            },
+        });
+        return JSON.parse(response.text) as string[];
+    } catch (error) {
+        console.error("Error finding trends:", error);
+        throw error;
+    }
 };
 
-
-// New Agent: Content Strategist for Trend-Based Articles
-export const generateTrendArticleAgent = async (
-    ai: GoogleGenAI,
-    topic: string,
-): Promise<ArticleAnalysisResult> => {
+// Content Hub Agent: Article Generation
+export const generateTrendArticleAgent = async (topic: string): Promise<ArticleAnalysisResult> => {
     const prompt = `
-      You are an Advanced Content Strategist, an expert in SEO, and an engaging writer. Your goal is to create a high-value, long-form article based on a trending topic.
+      You are an expert content writer and SEO specialist for an affiliate marketing website.
+      Your task is to write a high-quality, engaging, and informative article based on the topic: "${topic}".
 
-      **Topic:** "${topic}"
-
-      **Your Mission:**
-      1.  **Deep Research (Mandatory):** Use Google Search to find the latest information, data, studies, and authoritative sources related to the topic. Your article MUST be evidence-based and cite sources implicitly in the text (e.g., "According to a recent study by TechCrunch...").
-      2.  **Craft a Compelling Article:** Write a comprehensive, well-structured, and engaging article.
-          - **Tone:** Human-like, expert, trustworthy, and easy to read.
-          - **Structure:** Include an introduction, a well-organized body with subheadings (\`<h2>\`, \`<h3>\`), lists, and maybe a concluding summary table.
-          - **SEO:** Naturally integrate the topic keywords. Do NOT stuff keywords. The content's quality should be the main driver for ranking.
-      3.  **Identify Relevant Product Categories:** Analyze the content of the article you just wrote. Identify 2-3 specific product categories that a reader of this article would be interested in learning more about. This is for subtly linking to product reviews later.
-      4.  **HTML Output (CRITICAL):**
-          - The \`html_content\` MUST be a single string containing only the HTML for the article content itself.
-          - It MUST be wrapped in a single parent \`<article class="prose lg:prose-xl max-w-none text-gray-700"> ... </article>\` tag.
-          - Use Tailwind CSS classes for all styling (e.g., \`<h2>\`, \`<ul>\`, \`<a>\` should be styled within the prose class).
-          - **DO NOT include** \`<!DOCTYPE html>\`, \`<html>\`, \`<head>\`, \`<body>\`, or any script tags like the Tailwind CDN script. The host page will provide these.
-
+      **Instructions:**
+      1.  **Research:** Use Google Search to gather up-to-date information, statistics, and key points about the topic.
+      2.  **Write the Article:**
+          - Create a compelling, SEO-friendly title.
+          - Write a comprehensive article (at least 500 words).
+          - Structure the article with clear headings (H2, H3), paragraphs, and bullet points.
+          - The tone should be authoritative, helpful, and engaging.
+          - The entire article content must be formatted as an HTML string and wrapped in a single \`<article>\` tag.
+          - Use Tailwind CSS classes (specifically the \`@tailwindcss/typography\` plugin classes like \`prose\`, \`prose-lg\`) for beautiful styling of text, headings, lists, and links.
+      3.  **Suggest Categories:** Based on the article's content, identify 2-3 existing product review categories it could link to. This is for internal linking purposes.
+      
       **Output Format:**
-      Return a single, valid JSON object that strictly adheres to the provided schema.
-    `;
+      Return a single, valid JSON object with the following structure:
+      - \`title\`: The generated article title.
+      - \`html_content\`: The full article as a Tailwind-styled HTML string inside an \`<article>\` tag.
+      - \`suggested_categories\`: An array of 2-3 relevant category strings.
 
+      **CRITICAL:** The \`html_content\` MUST NOT contain \`<html>\`, \`<head>\`, or \`<body>\` tags. It must only be the content within the \`<article>\` tag.
+    `;
     try {
+        const ai = getGeminiClient();
         const response = await ai.models.generateContent({
             model: 'gemini-2.5-pro',
             contents: prompt,
@@ -502,13 +498,9 @@ export const generateTrendArticleAgent = async (
                 responseSchema: articleSchema,
             },
         });
-        const result = JSON.parse(response.text);
-        // Clean potential markdown from the HTML part if the model accidentally adds it
-        result.html_content = result.html_content.replace(/^```html\s*|```\s*$/g, '').trim();
-        return result as ArticleAnalysisResult;
-
+        return JSON.parse(response.text) as ArticleAnalysisResult;
     } catch (error) {
-        console.error("Error generating trend article:", error);
+        console.error("Error generating article:", error);
         throw error;
     }
 };

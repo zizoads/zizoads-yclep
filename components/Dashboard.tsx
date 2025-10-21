@@ -1,8 +1,8 @@
 
+
 import React, { useState, useMemo } from 'react';
-import { GoogleGenAI } from "@google/genai";
 import { type Product, type Article, type AnalysisStatus, ProductAnalysisStatus, type AgentName, type ConfirmedAction } from '../types';
-import { runComprehensiveAnalysis, enhanceHtmlContent, getGeminiClient, generateImprovementSuggestions } from '../services/geminiService';
+import { runComprehensiveAnalysis, enhanceHtmlContent, generateImprovementSuggestions } from '../services/geminiService';
 import { useNotification } from '../contexts/NotificationContext';
 import { ANALYSIS_STAGES } from '../constants';
 
@@ -53,15 +53,6 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, articles, 
     const [actionToConfirm, setActionToConfirm] = useState<ConfirmedAction | null>(null);
 
     const handleAddProduct = async (productName: string, productUrl: string) => {
-        let ai: GoogleGenAI;
-        try {
-            ai = getGeminiClient();
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : "Could not initialize AI Service.";
-            showNotification(errorMessage, 'error');
-            return;
-        }
-
         const newProduct: Product = {
             id: `prod_${Date.now()}`,
             name: productName,
@@ -90,7 +81,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, articles, 
         };
 
         try {
-            const result = await runComprehensiveAnalysis(ai, productName, productUrl, onProgress);
+            const result = await runComprehensiveAnalysis(productName, productUrl, onProgress);
             setProducts(prev => prev.map(p =>
                 p.id === newProduct.id ? { ...p, status: ProductAnalysisStatus.COMPLETED, analysisResult: result, category: result.product_analysis.category } : p
             ));
@@ -100,31 +91,22 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, articles, 
                 setCurrentAnalysisStatus(null);
             }, 2000);
         } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : "An unknown error occurred during analysis.";
+            console.error(error);
             setProducts(prev => prev.map(p =>
                 p.id === newProduct.id ? { ...p, status: ProductAnalysisStatus.FAILED } : p
             ));
-            showNotification(`Analysis failed for "${productName}".`, 'error');
+            showNotification(`Analysis failed for "${productName}". Please check the configuration.`, 'error');
         }
     };
     
     const handleEnhanceProduct = async (product: Product, feedback: string) => {
         if (!product.analysisResult) return;
-
-        let ai: GoogleGenAI;
-        try {
-            ai = getGeminiClient();
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : "Could not initialize AI Service.";
-            showNotification(errorMessage, 'error');
-            return;
-        }
         
         setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: true } : p));
         setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, enhancementLoading: true } : prev);
 
         try {
-            const newHtml = await enhanceHtmlContent(ai, product.name, product.url, product.analysisResult, product.analysisResult.final_output.html_content, feedback);
+            const newHtml = await enhanceHtmlContent(product.name, product.url, product.analysisResult, product.analysisResult.final_output.html_content, feedback);
             
             const updatedProduct: Product = {
                 ...product,
@@ -145,28 +127,19 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, articles, 
 
         } catch (error) {
             showNotification('Failed to enhance the page. Please try again.', 'error');
-             setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: false } : p));
-             setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, enhancementLoading: false } : prev);
+            setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: false } : p));
+            setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, enhancementLoading: false } : prev);
         }
     };
     
     const handleGetSuggestions = async (product: Product) => {
         if (!product.analysisResult) return;
-
-        let ai: GoogleGenAI;
-        try {
-            ai = getGeminiClient();
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : "Could not initialize AI Service.";
-            showNotification(errorMessage, 'error');
-            return;
-        }
         
         setProducts(prev => prev.map(p => p.id === product.id ? { ...p, suggestionsLoading: true } : p));
         setSelectedProduct(prev => prev && prev.id === product.id ? { ...prev, suggestionsLoading: true } : prev);
 
         try {
-            const suggestions = await generateImprovementSuggestions(ai, product.name, product.analysisResult);
+            const suggestions = await generateImprovementSuggestions(product.name, product.analysisResult);
             
             const updatedProduct: Product = { ...product, suggestionsLoading: false, enhancementSuggestions: suggestions };
 
@@ -276,7 +249,10 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, articles, 
                 )}
 
                 {activeTab === 'content' && (
-                    <ContentHub articles={articles} setArticles={setArticles} />
+                    <ContentHub 
+                        articles={articles} 
+                        setArticles={setArticles}
+                    />
                 )}
 
             </main>
