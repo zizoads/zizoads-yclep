@@ -1,7 +1,20 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import type { AnalysisResult, AgentName } from '../types';
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY! });
+// Lazily initialize the AI client to avoid errors during module load
+// if the API key isn't available immediately.
+let ai: GoogleGenAI | undefined;
+const getAiClient = () => {
+    if (!ai) {
+        if (!process.env.API_KEY) {
+            // This error will be caught by the runComprehensiveAnalysis function
+            throw new Error("API_KEY environment variable not set.");
+        }
+        ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    }
+    return ai;
+};
+
 
 const analysisSchema = {
     type: Type.OBJECT,
@@ -78,6 +91,8 @@ export const runComprehensiveAnalysis = async (
   let structuredData: any;
 
   try {
+    const aiClient = getAiClient(); // Get or create the client instance here
+
     // Stage 1: AI Analysis
     onProgress('ai_analysis', 'running');
     
@@ -88,7 +103,7 @@ export const runComprehensiveAnalysis = async (
         Focus on creating a structured breakdown of the product's features, pros, cons, and target audience.
     `;
     
-    const analysisResponse = await ai.models.generateContent({
+    const analysisResponse = await aiClient.models.generateContent({
         model: 'gemini-2.5-pro',
         contents: analysisPrompt,
         config: {
@@ -121,7 +136,7 @@ export const runComprehensiveAnalysis = async (
         ${JSON.stringify(structuredData, null, 2)}
     `;
 
-    const htmlResponse = await ai.models.generateContent({
+    const htmlResponse = await aiClient.models.generateContent({
         model: 'gemini-2.5-pro',
         contents: htmlPrompt,
         config: {
