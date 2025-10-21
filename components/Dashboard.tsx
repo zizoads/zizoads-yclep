@@ -6,6 +6,7 @@ import ProductForm from './ProductForm';
 import ProductList from './ProductList';
 import Header from './Header';
 import SetupGuide from './SetupGuide';
+import ApiKeyWarning from './ApiKeyWarning';
 
 interface DashboardProps {
   products: Product[];
@@ -17,6 +18,7 @@ interface DashboardProps {
 
 const Dashboard: React.FC<DashboardProps> = ({ products, onAddProduct, onStartAnalysis, onViewResults, onPublishProduct }) => {
   const publishedCount = products.filter(p => p.status === ProductAnalysisStatus.PUBLISHED).length;
+  const isApiKeyConfigured = !!process.env.API_KEY;
 
   return (
     <>
@@ -24,10 +26,11 @@ const Dashboard: React.FC<DashboardProps> = ({ products, onAddProduct, onStartAn
       <main className="container mx-auto p-4 md:p-8">
         <div className="space-y-8">
           <h2 className="text-3xl font-bold text-white tracking-tight">Admin Dashboard</h2>
+          {!isApiKeyConfigured && <ApiKeyWarning />}
           <AnalyticsSummary products={products} />
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-1">
-              <ProductForm onAddProduct={onAddProduct} />
+              <ProductForm onAddProduct={onAddProduct} isApiKeyConfigured={isApiKeyConfigured} />
             </div>
             <div className="lg:col-span-2">
               {products.length === 0 && <SetupGuide />}
@@ -36,6 +39,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, onAddProduct, onStartAn
                 onStartAnalysis={onStartAnalysis} 
                 onViewResults={onViewResults}
                 onPublishProduct={onPublishProduct}
+                isApiKeyConfigured={isApiKeyConfigured}
               />
             </div>
           </div>

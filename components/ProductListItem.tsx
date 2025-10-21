@@ -9,9 +9,10 @@ interface ProductListItemProps {
   onStartAnalysis: (productId: string) => void;
   onViewResults: (product: Product) => void;
   onPublishProduct: (productId: string) => void;
+  isApiKeyConfigured: boolean;
 }
 
-const ProductListItem: React.FC<ProductListItemProps> = ({ product, onStartAnalysis, onViewResults, onPublishProduct }) => {
+const ProductListItem: React.FC<ProductListItemProps> = ({ product, onStartAnalysis, onViewResults, onPublishProduct, isApiKeyConfigured }) => {
   const getStatusBadge = () => {
     switch (product.status) {
       case ProductAnalysisStatus.PENDING:
@@ -52,7 +53,12 @@ const ProductListItem: React.FC<ProductListItemProps> = ({ product, onStartAnaly
     switch (product.status) {
       case ProductAnalysisStatus.PENDING:
         return (
-          <button onClick={() => onStartAnalysis(product.id)} className="text-sm font-medium text-indigo-400 hover:text-indigo-300">
+          <button 
+            onClick={() => onStartAnalysis(product.id)} 
+            className="text-sm font-medium text-indigo-400 hover:text-indigo-300 disabled:text-gray-500 disabled:cursor-not-allowed"
+            disabled={!isApiKeyConfigured}
+            title={!isApiKeyConfigured ? "AI Service is not configured." : "Start Analysis"}
+          >
             Start Analysis
           </button>
         );
@@ -71,7 +77,12 @@ const ProductListItem: React.FC<ProductListItemProps> = ({ product, onStartAnaly
         );
       case ProductAnalysisStatus.FAILED:
         return (
-          <button onClick={() => onStartAnalysis(product.id)} className="text-sm font-medium text-red-400 hover:text-red-300">
+          <button 
+            onClick={() => onStartAnalysis(product.id)} 
+            className="text-sm font-medium text-red-400 hover:text-red-300 disabled:text-gray-500 disabled:cursor-not-allowed"
+            disabled={!isApiKeyConfigured}
+            title={!isApiKeyConfigured ? "AI Service is not configured." : "Retry Analysis"}
+          >
             Retry Analysis
           </button>
         );

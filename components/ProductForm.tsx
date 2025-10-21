@@ -3,9 +3,10 @@ import { useState } from 'react';
 
 interface ProductFormProps {
   onAddProduct: (productName: string, affiliateUrl: string) => void;
+  isApiKeyConfigured: boolean;
 }
 
-const ProductForm: React.FC<ProductFormProps> = ({ onAddProduct }) => {
+const ProductForm: React.FC<ProductFormProps> = ({ onAddProduct, isApiKeyConfigured }) => {
   const [productName, setProductName] = useState('');
   const [affiliateUrl, setAffiliateUrl] = useState('');
 
@@ -48,7 +49,9 @@ const ProductForm: React.FC<ProductFormProps> = ({ onAddProduct }) => {
         </div>
         <button
           type="submit"
-          className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-indigo-500 transition-colors duration-300"
+          disabled={!isApiKeyConfigured}
+          title={!isApiKeyConfigured ? "AI Service is not configured. Cannot start analysis." : ""}
+          className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-indigo-500 transition-colors duration-300 disabled:bg-gray-600 disabled:cursor-not-allowed"
         >
           Add & Analyze
         </button>
