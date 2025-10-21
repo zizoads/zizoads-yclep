@@ -23,6 +23,8 @@ const App: React.FC = () => {
   const [route, setRoute] = useState('');
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
 
+  const isApiKeyConfigured = !!process.env.API_KEY;
+
   // This effect runs only once on the client to perform all browser-specific setup.
   useEffect(() => {
     // 1. Load products from localStorage
@@ -98,10 +100,20 @@ const App: React.FC = () => {
       isEnhanced: false,
     };
     setProducts(prev => [...prev, newProduct]);
-    setProductToAnalyze(newProduct.id);
-  }, []);
+    
+    if (isApiKeyConfigured) {
+        setProductToAnalyze(newProduct.id);
+    } else {
+        console.warn("Product added, but analysis skipped: API key not configured.");
+    }
+  }, [isApiKeyConfigured]);
   
   const startAnalysis = useCallback(async (productId: string) => {
+    if (!isApiKeyConfigured) {
+        alert("AI Service Not Connected: Please ensure your API key is configured before starting an analysis.");
+        return;
+    }
+      
     const product = products.find(p => p.id === productId);
     if (!product || product.status === ProductAnalysisStatus.ANALYZING) return;
     
@@ -156,7 +168,7 @@ const App: React.FC = () => {
       console.error("Analysis failed:", error);
       setProducts(prev => prev.map(p => p.id === productId ? { ...p, status: ProductAnalysisStatus.FAILED } : p));
     }
-  }, [products]);
+  }, [products, isApiKeyConfigured]);
 
   useEffect(() => {
     if (productToAnalyze && products.some(p => p.id === productToAnalyze)) {
