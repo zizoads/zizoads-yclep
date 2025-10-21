@@ -1,5 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
-// Fix: AIStudio types are now globally defined in types.ts to resolve conflicts.
+import React, { useState, useMemo } from 'react';
 import type { Product, AnalysisStatus, AgentName, ConfirmedAction } from '../types';
 import { ProductAnalysisStatus } from '../types';
 import Header from './Header';
@@ -12,11 +11,8 @@ import DeleteConfirmationModal from './DeleteConfirmationModal';
 import ActionConfirmationModal from './ActionConfirmationModal';
 import SetupGuide from './SetupGuide';
 import DashboardControls from './DashboardControls';
-import ApiKeyWarning from './ApiKeyWarning';
 import { useNotification } from '../contexts/NotificationContext';
 import { runComprehensiveAnalysis, enhanceHtmlContent } from '../services/geminiService';
-
-// FIX: Removed declare global block to avoid conflicts. It's now defined in types.ts.
 
 interface DashboardProps {
   products: Product[];
@@ -37,20 +33,6 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [currentAnalysis, setCurrentAnalysis] = useState<AnalysisStatus | null>(null);
   const [actionType, setActionType] = useState<ConfirmedAction | null>(null);
-  const [isAiServiceConnected, setIsAiServiceConnected] = useState(false);
-
-  useEffect(() => {
-    const checkAiServiceConnection = async () => {
-        if (window.aistudio) {
-            const hasKey = await window.aistudio.hasSelectedApiKey();
-            setIsAiServiceConnected(hasKey);
-        }
-    };
-    checkAiServiceConnection();
-    // Poll to check for key selection, as the promise might not resolve instantly
-    const interval = setInterval(checkAiServiceConnection, 2000); 
-    return () => clearInterval(interval);
-  }, []);
 
   const handleProgressUpdate = (productId: string) => (stage: AgentName, status: 'running' | 'completed' | 'failed', error?: string) => {
     setProducts(prev => prev.map(p => {
@@ -109,9 +91,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
         console.error("Analysis error:", error);
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         
-        // If the API key is invalid, reset the configuration state to re-show the warning
         if (errorMessage.includes('Project Key is invalid') || errorMessage.includes('Requested entity was not found')) {
-            setIsAiServiceConnected(false);
             showNotification('The selected Project Key is invalid or lacks permissions. Please select a valid key to connect the AI service.', 'error');
         } else {
             showNotification(`Analysis failed for "${productName}": ${errorMessage}`, 'error');
@@ -150,15 +130,6 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
     }
   };
   
-  const handleSelectKey = async () => {
-      if (window.aistudio) {
-          await window.aistudio.openSelectKey();
-          // Assume the user selected a key and re-check
-          const hasKey = await window.aistudio.hasSelectedApiKey();
-          setIsAiServiceConnected(hasKey);
-      }
-  };
-
   const filteredProducts = useMemo(() => {
     return products.filter(p => {
       const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase());
@@ -202,12 +173,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
         
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-1">
-             {!isAiServiceConnected && (
-                <div className="mb-6">
-                    <ApiKeyWarning onSelectKey={handleSelectKey} />
-                </div>
-            )}
-            <ProductForm onAddProduct={handleAddProduct} isAiServiceConnected={isAiServiceConnected} onSelectKey={handleSelectKey} />
+            <ProductForm onAddProduct={handleAddProduct} />
           </div>
           <div className="lg:col-span-2">
             <div className="mb-4">
