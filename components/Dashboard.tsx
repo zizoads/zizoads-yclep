@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import type { Product, AnalysisStatus, AgentName, ConfirmedAction } from '../types';
+// Fix: Import AIStudio from types.ts to resolve global type conflicts.
+import type { Product, AnalysisStatus, AgentName, ConfirmedAction, AIStudio } from '../types';
 import { ProductAnalysisStatus } from '../types';
 import Header from './Header';
 import AnalyticsSummary from './AnalyticsSummary';
@@ -11,8 +12,11 @@ import DeleteConfirmationModal from './DeleteConfirmationModal';
 import ActionConfirmationModal from './ActionConfirmationModal';
 import SetupGuide from './SetupGuide';
 import DashboardControls from './DashboardControls';
+import ApiKeyWarning from './ApiKeyWarning';
 import { useNotification } from '../contexts/NotificationContext';
-import { getMockAnalysisResult } from '../utils/mockData';
+import { runComprehensiveAnalysis, enhanceHtmlContent } from '../services/geminiService';
+
+// FIX: Removed declare global block to avoid conflicts. It's now defined in types.ts.
 
 interface DashboardProps {
   products: Product[];
@@ -33,6 +37,20 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [currentAnalysis, setCurrentAnalysis] = useState<AnalysisStatus | null>(null);
   const [actionType, setActionType] = useState<ConfirmedAction | null>(null);
+  const [isApiKeyConfigured, setIsApiKeyConfigured] = useState(false);
+
+  useEffect(() => {
+    const checkApiKey = async () => {
+        if (window.aistudio) {
+            const hasKey = await window.aistudio.hasSelectedApiKey();
+            setIsApiKeyConfigured(hasKey);
+        }
+    };
+    checkApiKey();
+    // Poll to check for key selection, as the promise might not resolve instantly
+    const interval = setInterval(checkApiKey, 2000); 
+    return () => clearInterval(interval);
+  }, []);
 
   const handleProgressUpdate = (productId: string) => (stage: AgentName, status: 'running' | 'completed' | 'failed', error?: string) => {
     setProducts(prev => prev.map(p => {
@@ -42,7 +60,10 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
           [stage]: { status, error }
         };
         const updatedAnalysisStatus = { ...p.analysisStatus!, stages: updatedStages };
-        setCurrentAnalysis(updatedAnalysisStatus); // Also update the live modal state
+        // Update the live modal state only if it's currently open for this product
+        if(isAnalysisModalOpen && currentAnalysis?.productName === p.name) {
+             setCurrentAnalysis(updatedAnalysisStatus);
+        }
         return { ...p, analysisStatus: updatedAnalysisStatus };
       }
       return p;
@@ -70,29 +91,12 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
     setCurrentAnalysis(newProduct.analysisStatus);
     setIsAnalysisModalOpen(true);
     
-    // Simulate the analysis process with shorter delays
-    const progressUpdater = handleProgressUpdate(newProduct.id);
-
     try {
-        await new Promise(resolve => setTimeout(resolve, 200));
-        progressUpdater('ai_data_harvesting', 'running');
-        await new Promise(resolve => setTimeout(resolve, 500));
-        progressUpdater('ai_data_harvesting', 'completed');
-
-        progressUpdater('ai_quality_filtering', 'running');
-        await new Promise(resolve => setTimeout(resolve, 400));
-        progressUpdater('ai_quality_filtering', 'completed');
-
-        progressUpdater('ai_semantic_analysis', 'running');
-        await new Promise(resolve => setTimeout(resolve, 500));
-        progressUpdater('ai_semantic_analysis', 'completed');
-
-        progressUpdater('ai_html_generation', 'running');
-        await new Promise(resolve => setTimeout(resolve, 400));
-        progressUpdater('ai_html_generation', 'completed');
-
-        // Generate mock results after the simulation
-        const result = getMockAnalysisResult(productName, affiliateUrl);
+        const result = await runComprehensiveAnalysis(
+            productName, 
+            affiliateUrl, 
+            handleProgressUpdate(newProduct.id)
+        );
 
         setProducts(prev => prev.map(p => p.id === newProduct.id ? { 
             ...p, 
@@ -102,9 +106,18 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
         } : p));
         showNotification(`Analysis for "${productName}" completed successfully!`, 'success');
     } catch (error) {
-        console.error("Simulation error:", error);
+        console.error("Analysis error:", error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        
+        // If the API key is invalid, reset the configuration state to re-show the warning
+        if (errorMessage.includes('API key not valid') || errorMessage.includes('Requested entity was not found')) {
+            setIsApiKeyConfigured(false);
+            showNotification('The selected Project Key is invalid or lacks permissions. Please select a valid key to connect the AI service.', 'error');
+        } else {
+            showNotification(`Analysis failed for "${productName}": ${errorMessage}`, 'error');
+        }
+        
         setProducts(prev => prev.map(p => p.id === newProduct.id ? { ...p, status: ProductAnalysisStatus.FAILED } : p));
-        showNotification(`Analysis simulation for "${productName}" failed.`, 'error');
     }
   };
   
@@ -113,17 +126,11 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
     try {
       if (!product.analysisResult) throw new Error("Analysis data is missing.");
 
-      // Simulate enhancement delay
-      await new Promise(resolve => setTimeout(resolve, 2000));
-
-      // Just append feedback to the current HTML for a simple mock effect
-      const newHtml = product.analysisResult.final_output.html_content.replace(
-          '</body>',
-          `<div style="position:fixed; bottom:1rem; right:1rem; background-color: #fefcbf; border-left: 4px solid #facc15; color: #713f12; padding: 1rem; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);" role="alert">
-            <p style="font-weight: bold;">Enhancement Applied</p>
-            <p>Feedback Received: "${feedback}"</p>
-          </div>
-          </body>`
+      const newHtml = await enhanceHtmlContent(
+        product.name,
+        product.analysisResult,
+        product.analysisResult.final_output.html_content,
+        feedback
       );
       
       setProducts(prev => prev.map(p => p.id === product.id ? {
@@ -137,9 +144,19 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
       } : p));
       showNotification("Landing page has been successfully enhanced!", "success");
     } catch (error) {
-       showNotification("Failed to enhance the page. Please try again.", "error");
+       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+       showNotification(`Failed to enhance page: ${errorMessage}`, "error");
        setProducts(prev => prev.map(p => p.id === product.id ? { ...p, enhancementLoading: false } : p));
     }
+  };
+  
+  const handleSelectKey = async () => {
+      if (window.aistudio) {
+          await window.aistudio.openSelectKey();
+          // Assume the user selected a key and re-check
+          const hasKey = await window.aistudio.hasSelectedApiKey();
+          setIsApiKeyConfigured(hasKey);
+      }
   };
 
   const filteredProducts = useMemo(() => {
@@ -185,7 +202,12 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
         
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-1">
-            <ProductForm onAddProduct={handleAddProduct} />
+             {!isApiKeyConfigured && (
+                <div className="mb-6">
+                    <ApiKeyWarning onSelectKey={handleSelectKey} />
+                </div>
+            )}
+            <ProductForm onAddProduct={handleAddProduct} isApiKeyConfigured={isApiKeyConfigured} />
           </div>
           <div className="lg:col-span-2">
             <div className="mb-4">
