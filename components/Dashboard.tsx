@@ -70,25 +70,25 @@ const Dashboard: React.FC<DashboardProps> = ({ products, setProducts, publishedC
     setCurrentAnalysis(newProduct.analysisStatus);
     setIsAnalysisModalOpen(true);
     
-    // Simulate the analysis process
+    // Simulate the analysis process with shorter delays
     const progressUpdater = handleProgressUpdate(newProduct.id);
 
     try {
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await new Promise(resolve => setTimeout(resolve, 200));
         progressUpdater('ai_data_harvesting', 'running');
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        await new Promise(resolve => setTimeout(resolve, 500));
         progressUpdater('ai_data_harvesting', 'completed');
 
         progressUpdater('ai_quality_filtering', 'running');
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await new Promise(resolve => setTimeout(resolve, 400));
         progressUpdater('ai_quality_filtering', 'completed');
 
         progressUpdater('ai_semantic_analysis', 'running');
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        await new Promise(resolve => setTimeout(resolve, 500));
         progressUpdater('ai_semantic_analysis', 'completed');
 
         progressUpdater('ai_html_generation', 'running');
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await new Promise(resolve => setTimeout(resolve, 400));
         progressUpdater('ai_html_generation', 'completed');
 
         // Generate mock results after the simulation
