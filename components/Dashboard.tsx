@@ -4,7 +4,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { type Product, type Article, type AnalysisStatus, ProductAnalysisStatus, type AgentName, type ConfirmedAction } from '../types';
-import { runComprehensiveAnalysis, enhanceHtmlContent, generateImprovementSuggestions, generateArticleImprovementSuggestions, enhanceArticleContent, enhanceArticleWithAllSuggestions } from '../services/geminiService';
+import { runComprehensiveAnalysis, enhanceHtmlContent, generateImprovementSuggestions, generateArticleImprovementSuggestions, enhanceArticleContent, enhanceArticleWithAllSuggestions } from '../services/mastermindService';
 import { useNotification } from '../contexts/NotificationContext';
 import { ANALYSIS_STAGES } from '../constants';
 

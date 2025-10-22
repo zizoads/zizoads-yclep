@@ -2,8 +2,10 @@
 
 
 
+
 import React, { useState, type FC, type SVGProps } from 'react';
-import { runTrendSpottingAgent, generateTrendArticleAgent } from '../services/geminiService';
+// FIX: Updated the import path to use `mastermindService` instead of the empty `geminiService` file.
+import { runTrendSpottingAgent, generateTrendArticleAgent } from '../services/mastermindService';
 import type { Article } from '../types';
 import { ArticleStatus } from '../types';
 import { useNotification } from '../contexts/NotificationContext';
