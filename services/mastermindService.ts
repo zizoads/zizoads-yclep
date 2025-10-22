@@ -42,13 +42,14 @@ export const runComprehensiveAnalysis = async (
         });
 
         if (!response.ok) {
-            const errorData = await response.json();
+            const errorData = await response.json().catch(() => ({ error: `Backend server responded with status: ${response.status}` }));
             throw new Error(errorData.error || `Backend server responded with status: ${response.status}`);
         }
 
         const result: AnalysisResult = await response.json();
 
         // Mark all stages as completed upon success
+        await sleep(500); // Small delay to make the UI transition feel complete
         ANALYSIS_STAGES.forEach(stage => onProgress(stage.agent, 'completed'));
         
         console.log(`[Mastermind] Analysis complete for ${productName}`);
@@ -58,10 +59,15 @@ export const runComprehensiveAnalysis = async (
         const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
         console.error("[Mastermind] Analysis pipeline failed:", error);
         
+        let displayError = errorMessage;
+        if (errorMessage.includes('Failed to fetch')) {
+            displayError = "Connection to analysis server failed. Is the Python backend running?";
+        }
+
         // Mark all stages as failed
-        ANALYSIS_STAGES.forEach(stage => onProgress(stage.agent, 'failed', "Failed to connect to analysis server. Is it running?"));
+        ANALYSIS_STAGES.forEach(stage => onProgress(stage.agent, 'failed', displayError));
         
-        throw new Error(`Analysis failed: ${errorMessage}`);
+        throw new Error(`Analysis failed: ${displayError}`);
     }
 };
 

@@ -5,7 +5,7 @@ import PublicSite from './components/PublicSite';
 import AdminLogin from './components/AdminLogin';
 import { NotificationProvider } from './contexts/NotificationContext';
 import Notification from './components/icons/Notification';
-import ErrorBoundary from './components/ErrorBoundary';
+import ErrorBoundary from './components/icons/ErrorBoundary';
 import type { Product, Article } from './types';
 import { ProductAnalysisStatus } from './types';
 import ProductReviewPage from './components/ProductReviewPage';
