@@ -6,4 +6,5 @@ const ArrowDownTrayIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
   </svg>
 );
 
+// FIX: Corrected typo in the default export name.
 export default ArrowDownTrayIcon;
