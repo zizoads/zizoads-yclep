@@ -1,6 +1,5 @@
-// FIX: Changed to use `React.Component` directly instead of a named import
-// to resolve type errors where `setState` and `props` were not found on the class instance.
-import React, { ErrorInfo, ReactNode } from 'react';
+// FIX: Switched to using a named import for 'Component' and extending it directly. This resolves type errors where 'setState' and 'props' were not found on the class instance, likely due to a subtle issue with how React.Component was being resolved.
+import React, { Component, ErrorInfo, ReactNode } from 'react';
 
 interface Props {
   children: ReactNode;
@@ -11,7 +10,7 @@ interface State {
   error: Error | null;
 }
 
-class ErrorBoundary extends React.Component<Props, State> {
+class ErrorBoundary extends Component<Props, State> {
   // FIX: Removed 'public' accessor which is implicit and might confuse some tooling.
   state: State = {
     hasError: false,
