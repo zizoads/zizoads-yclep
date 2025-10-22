@@ -1,86 +1,89 @@
 # Yclep - AI Affiliate Marketing Platform
 
-[![Architecture: Multi-Agent AI](https://img.shields.io/badge/Architecture-Multi--Agent%20AI-blueviolet.svg)](https://yclep.com)
+[![Architecture: Client-Server](https://img.shields.io/badge/Architecture-React%20%7C%20Python%20Flask-blueviolet.svg)](https://yclep.com)
 [![Tech Stack: React & TypeScript](https://img.shields.io/badge/Tech-React%20%7C%20TypeScript-282c34.svg?logo=react)](https://reactjs.org/)
 [![UI: Tailwind CSS](https://img.shields.io/badge/UI-Tailwind%20CSS-38b2ac.svg?logo=tailwind-css)](https://tailwindcss.com/)
 
-Yclep is an advanced AI-powered platform for affiliate marketing automation. It leverages an internal, self-contained multi-agent "Mastermind" system to provide competitive analysis, generate high-converting SEO content, and offer strategic insights to dominate the affiliate marketing landscape.
+Yclep is an advanced AI-powered platform for affiliate marketing automation. It leverages a powerful Python backend running a multi-agent "Mastermind" system to perform live web crawling, competitive analysis, and generation of high-converting SEO content.
 
 ---
 
 ## ✨ Key Features
 
-- **🤖 AI Mastermind Engine:** A sophisticated, self-contained system of specialized AI agents that work in concert to perform complex analysis and content generation tasks without external API dependencies.
-- **📊 Real Data Processing:** The engine now features an integrated web crawler simulation with advanced stealth mechanisms to automatically fetch and process real competitor data.
-- **📄 "Ideal Blueprint" Landing Page Generation:** The Mastermind agent generates landing pages based on an "ideal blueprint" that synthesizes best practices in SEO, CRO (Conversion Rate Optimization), and UX from the analyzed data.
+- **🤖 Python AI Backend:** A sophisticated system of specialized AI agents running on a Flask server, performing all heavy data processing and analysis tasks.
+- **📊 Real-Time Web Crawling:** The backend features the "Enhanced Universal Crawler" which conducts live, real-time scraping of competitor websites using advanced stealth mechanisms to ensure accurate data collection.
+- **📄 "Ideal Blueprint" Landing Page Generation:** The Mastermind agent generates landing pages based on an "ideal blueprint" that synthesizes best practices in SEO, CRO (Conversion Rate Optimization), and UX from the live, analyzed data.
 - **✍️ AI-Powered Content Hub:** Features a "Trend Spotting" agent to discover hot topics and an "Article Generation" agent to write high-quality, E-E-A-T compliant blog posts.
-- **⚙️ Comprehensive Admin Dashboard:** A full-featured control panel to manage products, view analytics, trigger AI agents, and manage generated content.
-- **🌐 Modern Public-Facing Site:** A clean, responsive, and performant website to display the generated reviews and articles, complete with filtering, sorting, and product comparison tools.
+- **⚙️ Comprehensive Admin Dashboard:** A full-featured React control panel to manage products, view analytics, trigger AI agents, and manage generated content.
+- **🌐 Modern Public-Facing Site:** A clean, responsive, and performant website to display the generated reviews and articles.
 
 ## 🛠️ Tech Stack
 
 - **Frontend:** React, TypeScript
+- **Backend:** Python, Flask
 - **Styling:** Tailwind CSS
-- **Core AI:** Internal AI Mastermind Engine with an Enhanced Universal Crawler simulation for automated data fetching.
+- **Core AI:** The "Enhanced Universal Crawler" and AI agent system provided by the user.
 
 ## 🚀 Getting Started
 
-This project is configured to run in a web-based development environment. The internal AI engine is fully integrated, so no external setup or API keys are required.
+This project now uses a true client-server architecture. You must run both the Python backend and the frontend for the application to work.
 
-To run a similar project locally:
+### 1. Backend Setup (Required)
 
-1.  **Clone the repository:**
+The Python server handles all web crawling and AI analysis.
+
+1.  **Ensure Python is installed:** You need Python 3.9 or newer.
+2.  **Create a virtual environment:** Open a terminal in the project root and run:
     ```bash
-    git clone https://github.com/your-username/yclep.git
-    cd yclep
+    python3 -m venv venv
     ```
-2.  **Install dependencies:**
-    This project uses a CDN for dependencies via `importmap`, so no `npm install` is typically needed for the browser environment. For local development, you would set up a standard React toolchain (e.g., Vite).
-
-3.  **Run the development server:**
+3.  **Activate the environment:**
+    *   On macOS/Linux: `source venv/bin/activate`
+    *   On Windows: `.\venv\Scripts\activate`
+4.  **Install dependencies:** Install all required Python libraries from `requirements.txt`.
     ```bash
-    npm run dev
+    pip install -r requirements.txt
     ```
+    *Note: This may take several minutes, as it includes large libraries like TensorFlow and PyTorch.*
+5.  **Run the backend server:**
+    ```bash
+    python3 server.py
+    ```
+    The server will start on `http://localhost:5000`. Keep this terminal window open.
 
-## 🧠 How It Works: The AI Mastermind & Enhanced Universal Crawler
+### 2. Frontend Setup
 
-The core of Yclep is its automated, real-data processing pipeline, orchestrated by the AI Mastermind. When a new product is added, it goes through a series of stages, each handled by a specialized internal agent:
+The frontend is a web-based development environment.
 
-1.  **Agent 1: Data Scout (Enhanced Crawler Simulation):**
-    This agent automatically fetches data from the competitor's URL. It incorporates an advanced stealth engine simulation to mimic human-like behavior, bypass bot detection, and render dynamic JavaScript-heavy pages. This ensures the data collected is accurate and reflects what a real user would see.
+1.  **Open the application:** With the backend server running, the frontend will automatically connect to it.
+2.  **Start analyzing:** Use the dashboard to add products. The frontend will now send requests to your local Python backend to perform real analysis.
 
-2.  **Agent 2: Competitor Analyzer (Real-Time Deconstruction):**
-    Using the fetched HTML, this agent parses the document. It deconstructs the competitor's page to extract the real H1 and H2 tags, identify persuasion techniques from keywords, and build an accurate picture of their on-page strategy.
+## 🧠 How It Works: The AI Mastermind Backend
 
-3.  **Agent 3: SEO Extractor (Live Metadata Analysis):**
-    This agent also analyzes the provided HTML to extract the actual `<title>`, `<meta name="description">`, and `<meta name="keywords">`. It checks for the presence of structured data (JSON-LD) to map the competitor's SEO strategy accurately.
+The core of Yclep is its automated, real-data processing pipeline, running on the Python server. When a new product is added via the frontend:
 
-4.  **Agent 4: Copywriter Agent (Data-Driven Content Generation):**
-    This agent takes the **real, extracted data** from the previous agents to generate its content. The headlines, summaries, and pros/cons are now directly influenced by the strengths and keywords found on the competitor's page.
+1.  **API Request:** The React app sends the product URL to the Flask backend.
+2.  **Agent 1: Data Scout (Live Web Crawl):**
+    The backend's `EnhancedUniversalCrawler` is initiated. It uses `pyppeteer` to launch a real browser instance, applies advanced stealth techniques to avoid bot detection, navigates to the competitor's URL, and scrapes the live, fully-rendered HTML content.
+3.  **Agent 2 & 3: Analysis & SEO Extraction:**
+    The scraped HTML is passed to the Competitor Analyzer and SEO Extractor agents directly on the backend. They parse the live data to deconstruct the competitor's strategy, keywords, and metadata.
+4.  **Agent 4, 5, 6: Content Generation & Optimization:**
+    Based on the real data, the Copywriter, Design Builder, and Performance Optimizer agents generate the review, build the landing page, and optimize it.
+5.  **API Response:** The final `AnalysisResult`, containing all the real, generated data and the final HTML, is packaged as a JSON object and sent back to the React frontend.
+6.  **Display Results:** The frontend receives the JSON and displays the results and the generated landing page.
 
-5.  **Agent 5: Design Builder (Intelligent Component Assembly):**
-    This agent acts as a UI/UX architect. Based on the product type and the real competitor analysis, it intelligently assembles the perfect page structure from a library of high-quality, conversion-focused components.
-
-6.  **Agent 6: Performance Optimizer (Page Speed Tuning):**
-    The final quality gate. This agent takes the assembled page and applies critical performance optimizations to ensure the final page is as fast as possible.
-
-Finally, the **Mastermind orchestrator** synthesizes all outputs and produces the final, optimized landing page ready for publication.
+This architecture ensures that all intensive processing happens on a powerful backend, while the frontend remains fast and responsive.
 
 ## 🕹️ How to Use the Application
 
-1.  **Launch the Application:** The platform is ready to use immediately.
-2.  **Product Pipeline Tab:**
-    *   Use the "Add New Product" form to input a product name and a competitor's URL for analysis.
-    *   Click "Add & Analyze".
-    *   The AI's Enhanced Crawler simulation will automatically "visit" the URL, collect the data, and begin the analysis pipeline.
-    *   Once completed, view the detailed analysis and the generated landing page.
-3.  **Content Hub Tab:**
-    *   Click "Find Trending Topics" to get new article ideas.
-    *   Choose a topic and click "Write Article" to have the Article Generation Agent create a full blog post.
-    *   Manage, preview, and publish articles from the list.
-4.  **Public Site:**
-    *   Access the public-facing website to see all your published reviews and articles.
+1.  **Start the Backend Server** as described in the "Getting Started" section.
+2.  **Launch the Frontend Application.**
+3.  **Product Pipeline Tab:**
+    *   Use the "Add New Product" form to input a product name and a competitor's URL.
+    *   Click "Add & Analyze". The request is sent to your local Python server, which performs the live crawl and analysis.
+4.  **Content Hub & Public Site:**
+    *   These features still use the high-quality internal simulation for now, as the Python crawler is focused on the product analysis pipeline.
 
 ## ⚠️ Disclaimer
 
-This is an advanced demonstration application built to showcase a complex, multi-agent AI workflow. The password for the admin panel is hardcoded for demo purposes (`yclep_admin_2024`) and should not be used in a production environment.
+This is an advanced demonstration application. The password for the admin panel is hardcoded for demo purposes (`yclep_admin_2024`) and should not be used in a production environment. The backend server requires significant resources due to the machine learning libraries.

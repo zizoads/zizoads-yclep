@@ -1,0 +1,29 @@
+# Flask Web Server
+Flask==3.0.3
+Flask-Cors==4.0.1
+
+# Web Crawling & Scraping
+pyppeteer==1.0.2
+beautifulsoup4==4.12.3
+lxml==5.2.2
+requests==2.31.0
+urllib3==2.2.1
+
+# Machine Learning & AI
+numpy==1.26.4
+scikit-learn==1.4.2
+# Note: Tensorflow, Transformers, and Sentence-Transformers are large.
+# They are included for completeness based on the provided crawler code.
+# For a lighter setup, these could be made optional.
+tensorflow==2.16.1
+transformers==4.41.1
+sentence-transformers==2.7.0
+torch==2.3.0
+
+# Vector Search (Optional, but in the crawler code)
+faiss-cpu==1.8.0
+
+# Utilities
+asyncio
+websockets
+nest_asyncio
