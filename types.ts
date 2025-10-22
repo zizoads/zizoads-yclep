@@ -1,5 +1,6 @@
 
 
+
 export enum ProductAnalysisStatus {
   PENDING = 'PENDING',
   ANALYZING = 'ANALYZING',
@@ -15,7 +16,7 @@ export enum ArticleStatus {
   FAILED = 'FAILED',
 }
 
-export type AgentName = 'ai_data_harvesting' | 'ai_quality_filtering' | 'ai_semantic_analysis' | 'ai_html_generation' | 'ai_distribution_content_generation' | 'ai_content_strategist';
+export type AgentName = 'agent_data_scout' | 'agent_competitor_analyzer' | 'agent_seo_extractor' | 'agent_copywriter_agent' | 'agent_design_builder' | 'agent_performance_optimizer';
 
 export interface AgentStatus {
   status: 'pending' | 'running' | 'completed' | 'failed';
@@ -48,12 +49,16 @@ export interface CompetitorAnalysis {
   top_competitors: Competitor[];
   strategy_summary: string;
   identified_keywords: string[];
+  persuasion_techniques: string[];
+  offer_details: string;
 }
 
 export interface SeoMetadata {
   title: string;
   meta_description: string;
   meta_keywords: string[];
+  lsi_keywords: string[];
+  schema_analysis: string;
   seo_score: number;
 }
 

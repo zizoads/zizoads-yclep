@@ -11,8 +11,8 @@ Yclep is an advanced AI-powered platform for affiliate marketing automation. It 
 ## ✨ Key Features
 
 - **🤖 AI Mastermind Engine:** A sophisticated, self-contained system of specialized AI agents that work in concert to perform complex analysis and content generation tasks without external API dependencies.
-- **📊 Intelligent Data Harvesting & Analysis:** AI agents scan the web for product information, reviews, and competitor data, followed by a deep semantic and SEO analysis.
-- **📄 Advanced Landing Page Generation:** Generates complete, humanized, and SEO-optimized HTML landing pages with a focus on conversion rate optimization (CRO) principles.
+- **📊 Strategic Competitor Deconstruction:** AI agents deconstruct competitor strategies, identifying their marketing angles, persuasion techniques, and SEO vulnerabilities.
+- **📄 "Ideal Blueprint" Landing Page Generation:** The Mastermind agent generates landing pages based on an "ideal blueprint" that synthesizes best practices in SEO, CRO (Conversion Rate Optimization), and UX (User Experience).
 - **✍️ AI-Powered Content Hub:** Features a "Trend Spotting" agent to discover hot topics and an "Article Generation" agent to write high-quality, E-E-A-T compliant blog posts.
 - **⚙️ Comprehensive Admin Dashboard:** A full-featured control panel to manage products, view analytics, trigger AI agents, and manage generated content.
 - **🌐 Modern Public-Facing Site:** A clean, responsive, and performant website to display the generated reviews and articles, complete with filtering, sorting, and product comparison tools.
@@ -44,21 +44,27 @@ To run a similar project locally:
 
 ## 🧠 How It Works: The AI Mastermind & Agent Pipeline
 
-The core of Yclep is its proprietary multi-agent pipeline, orchestrated by the AI Mastermind. When a new product is added, it goes through a series of stages, each handled by a specialized internal agent:
+The core of Yclep is its proprietary multi-agent pipeline, orchestrated by the AI Mastermind. When a new product is added, it goes through a series of stages, each handled by a specialized internal agent designed to perform its task to the furthest extent possible:
 
-1.  **Data Harvesting Agent:** Scans internal and external data sources to gather raw information, reviews, and features about the product.
-2.  **Quality Filtering Agent:** Analyzes the harvested data brief for semantic coherence, relevance, and quality, assigning a data quality score.
-3.  **Semantic & SEO Analysis Agent:** Performs a deep analysis on the filtered data to extract key features, pros/cons, target audience, competitor strategies, and SEO metadata.
-4.  **HTML Generation Agent:** The master agent. It takes all the structured analysis and, following a highly detailed internal model, generates a complete, high-converting HTML landing page with advanced SEO features like Schema.org markup.
-5.  **Distribution Content Agent:** Creates ready-to-use marketing assets (social media posts, email snippets) to promote the newly generated review page.
+1.  **Agent 1: Data Scout (Market & SERP Analysis):**
+    This agent gathers the "digital footprint" of the product and its competitors. It goes beyond simple SERP scraping to analyze featured snippets, "People Also Ask" sections, social media mentions, and user reviews to build a comprehensive dataset.
 
-This structured, assembly-line approach ensures high-quality, consistent, and strategically sound output for every product analyzed.
+2.  **Agent 2: Competitor Analyzer (Strategy Deconstruction):**
+    This agent dissects the collected data, deconstructing competitors' pages to map their visual hierarchy, identify psychological persuasion techniques (e.g., scarcity, social proof), analyze their offer structures, and extract their core Unique Selling Propositions (USPs).
 
-### Content Hub AI Agents
+3.  **Agent 3: SEO Extractor (Keyword & Schema Mapping):**
+    A deep-dive SEO expert, this agent extracts not only primary keywords but also long-tail and LSI (Latent Semantic Indexing) keywords. It performs a full analysis of competitor Schema.org usage to find opportunities for richer structured data.
 
-Beyond individual product reviews, Yclep features a Content Hub designed for broader content strategy:
--   **Trend Spotting Agent:** Proactively identifies emerging trends and hot topics, suggesting relevant, SEO-friendly article ideas.
--   **Article Generation Agent:** Takes a topic and writes a comprehensive, well-researched, and E-E-A-T compliant article, complete with HTML formatting and styling.
+4.  **Agent 4: Copywriter Agent (Persuasive Content Generation):**
+    Using the insights from the previous agents, this creative agent generates multiple headlines, benefit-oriented feature descriptions (turning specs into user value), powerful Calls-to-Action (CTAs), and a pre-emptive FAQ section based on real user queries.
+
+5.  **Agent 5: Design Builder (Intelligent Component Assembly):**
+    This agent acts as a UI/UX architect. Based on the product type and competitor analysis, it intelligently assembles the perfect page structure from a library of high-quality, conversion-focused components (e.g., hero sections, feature grids, testimonial sliders).
+
+6.  **Agent 6: Performance Optimizer (Page Speed Tuning):**
+    The final quality gate. This agent takes the assembled page and applies critical performance optimizations: generating critical CSS, compressing images, minifying assets, and ensuring lazy loading is implemented, guaranteeing the final page is faster than its competitors.
+
+Finally, the **Master Agent (Landing Page Architect)** synthesizes all outputs, validates the final page against its "Ideal Blueprint," and produces the final, optimized landing page ready for publication.
 
 ## 🕹️ How to Use the Application
 
@@ -66,7 +72,7 @@ Beyond individual product reviews, Yclep features a Content Hub designed for bro
 2.  **Product Pipeline Tab:**
     *   Use the "Add New Product" form to input a product name and its URL.
     *   Click "Add & Analyze" to kick off the multi-agent AI pipeline.
-    *   Monitor the progress in real-time.
+    *   Monitor the progress in real-time as each agent completes its task.
     *   Once completed, view the detailed analysis, preview the generated landing page, or publish it to the public site.
 3.  **Content Hub Tab:**
     *   Click "Find Trending Topics" to get new article ideas from the Trend Spotting Agent.

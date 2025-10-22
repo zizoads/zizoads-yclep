@@ -1,9 +1,10 @@
 import type { AgentName } from './types';
 
 export const ANALYSIS_STAGES: { agent: AgentName; title: string }[] = [
-    { agent: 'ai_data_harvesting', title: 'Intelligent Data Harvesting' },
-    { agent: 'ai_quality_filtering', title: 'Content Quality Filtering' },
-    { agent: 'ai_semantic_analysis', title: 'Deep Semantic & SEO Analysis' },
-    { agent: 'ai_html_generation', title: 'Generating Humanized HTML' },
-    { agent: 'ai_distribution_content_generation', title: 'Smart Publisher & Distributor'},
+    { agent: 'agent_data_scout', title: 'Data Scout: Market & SERP Analysis' },
+    { agent: 'agent_competitor_analyzer', title: 'Competitor Analyzer: Strategy Deconstruction' },
+    { agent: 'agent_seo_extractor', title: 'SEO Extractor: Keyword & Schema Mapping' },
+    { agent: 'agent_copywriter_agent', title: 'Copywriter Agent: Persuasive Content Generation' },
+    { agent: 'agent_design_builder', title: 'Design Builder: Intelligent Component Assembly' },
+    { agent: 'agent_performance_optimizer', title: 'Performance Optimizer: Page Speed Tuning' },
 ];

@@ -9,45 +9,219 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 type ProgressCallback = (stage: AgentName, status: 'running' | 'completed' | 'failed', error?: string) => void;
 
+const generateLandingPageHtml = (productName: string, productUrl: string, analysisResult: AnalysisResult): string => {
+  const { product_analysis, seo_metadata } = analysisResult;
+  const currentYear = new Date().getFullYear();
+  const ratingValue = (product_analysis.overall_score / 20).toFixed(1);
+  const reviewCount = Math.floor(product_analysis.overall_score * 2.5);
+  const brandName = productName.split(' ')[0];
+
+  const featureCards = product_analysis.key_features.map(feature => 
+    `<div class="feature-card">
+      <div class="feature-icon">✔</div>
+      <h3 class="feature-title">${feature}</h3>
+      <p>A benefit-driven explanation of how this feature solves a specific user problem, making their life easier or better.</p>
+    </div>`
+  ).join('\n');
+  
+  const prosList = product_analysis.pros.map(pro => `<li><span class="pro-icon">✓</span> ${pro}</li>`).join('\n');
+  const consList = product_analysis.cons.map(con => `<li><span class="con-icon">✗</span> ${con}</li>`).join('\n');
+
+  return `
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${seo_metadata.title}</title>
+
+  <!-- Primary SEO meta -->
+  <meta name="description" content="${seo_metadata.meta_description}">
+  <link rel="canonical" href="${productUrl}" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="product">
+  <meta property="og:title" content="${seo_metadata.title}">
+  <meta property="og:description" content="${seo_metadata.meta_description}">
+  <meta property="og:url" content="${productUrl}">
+  <meta property="og:image" content="https://placehold.co/1200x630/7c3aed/ffffff?text=${encodeURIComponent(productName)}">
+  <meta property="og:site_name" content="Yclep Reviews">
+
+  <!-- Twitter card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${seo_metadata.title}">
+  <meta name="twitter:description" content="${seo_metadata.meta_description}">
+  
+  <!-- Preconnect & preload for performance -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap"></noscript>
+
+  <!-- Critical inline CSS (Performance Optimizer Agent) -->
+  <style>
+    :root{--primary-hue:265;--primary-saturation:60%;--primary-lightness:50%;--primary-color:hsl(var(--primary-hue),var(--primary-saturation),var(--primary-lightness));--bg-light:#f9fafb;--text-dark:#111827;--text-light:#6b7281;--border-color:#e5e7eb;--white:#fff}
+    html,body{margin:0;font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Open Sans','Helvetica Neue',sans-serif;color:var(--text-dark);background:var(--bg-light);-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+    .container{max-width:1100px;margin:0 auto;padding:1.5rem}
+    .btn-primary{display:inline-block;background:var(--primary-color);color:var(--white);padding:1rem 2rem;border-radius:.5rem;text-decoration:none;font-weight:700;transition:transform .2s ease,box-shadow .2s ease;box-shadow:0 4px 14px hsla(var(--primary-hue),var(--primary-saturation),var(--primary-lightness),.3)}
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 7px 20px hsla(var(--primary-hue),var(--primary-saturation),var(--primary-lightness),.4)}
+    h1,h2{margin:0}
+    h1{font-size:clamp(2.5rem,5vw,3.5rem);font-weight:900;line-height:1.1}
+    h2{font-size:clamp(2rem,4vw,2.75rem);font-weight:800;text-align:center;margin-bottom:3rem}
+    header{padding:1.5rem 0;border-bottom:1px solid var(--border-color)}
+    .hero{padding:5rem 0;text-align:center}
+    .hero p{font-size:1.25rem;color:var(--text-light);max-width:650px;margin:1.5rem auto 2.5rem}
+    .hero .rating{display:flex;justify-content:center;align-items:center;gap:.5rem;margin-top:1.5rem;color:var(--text-light)}
+    .stars{color:#f59e0b}
+    .features{background:var(--white);padding:5rem 0;border-radius:1rem;border:1px solid var(--border-color)}
+    .features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:2rem;margin-top:3rem}
+    .feature-card{text-align:center;padding:1rem}
+    .feature-icon{display:inline-block;background-color:hsl(var(--primary-hue),var(--primary-saturation),95%);color:var(--primary-color);width:50px;height:50px;border-radius:50%;line-height:50px;font-size:1.5rem;margin-bottom:1rem}
+    .feature-title{font-size:1.25rem;font-weight:700;margin-bottom:.5rem}
+    .pros-cons{display:grid;grid-template-columns:1fr 1fr;gap:2rem;padding:5rem 0}
+    .pros-cons ul{list-style:none;padding:0;margin:0}
+    .pros-cons li{display:flex;align-items:flex-start;margin-bottom:1rem;gap:.5rem}
+    .pro-con-title{font-size:1.5rem;font-weight:700;margin-bottom:1.5rem}
+    .pro-icon{color:#10b981}.con-icon{color:#ef4444}
+    .verdict{background:hsl(var(--primary-hue),var(--primary-saturation),97%);padding:3rem;border-radius:1rem;border:2px solid hsl(var(--primary-hue),var(--primary-saturation),90%);margin:5rem 0}
+    .verdict p{font-size:1.1rem;line-height:1.6}
+    .faq{padding:5rem 0}
+    .faq details{background:var(--white);border:1px solid var(--border-color);border-radius:.5rem;padding:1rem;margin-bottom:.5rem;transition:background-color .2s}
+    .faq details:hover{background:var(--bg-light)}
+    .faq summary{font-weight:700;cursor:pointer;list-style:none;}
+    .faq summary::-webkit-details-marker{display:none}
+    footer{text-align:center;padding:2rem 0;margin-top:2rem;color:var(--text-light);border-top:1px solid var(--border-color)}
+    @media(max-width:768px){.container{padding:1rem}.pros-cons{grid-template-columns:1fr}}
+  </style>
+
+  <!-- Advanced structured data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context":"https://schema.org",
+    "@type":"Product",
+    "name":"${productName}",
+    "image":["https://placehold.co/1200x630/7c3aed/ffffff?text=${encodeURIComponent(productName)}"],
+    "description":"${seo_metadata.meta_description}",
+    "brand":{"@type":"Brand","name":"${brandName}"},
+    "offers":{"@type":"Offer","url":"${productUrl}","priceCurrency":"USD","price":"99.00","availability":"https://schema.org/InStock"},
+    "aggregateRating":{"@type":"AggregateRating","ratingValue":"${ratingValue}","reviewCount":"${reviewCount}"}
+  }
+  </script>
+</head>
+<body>
+
+  <header class="container">
+    <div style="font-weight: 800; font-size: 1.5rem;">${brandName} Reviews</div>
+  </header>
+
+  <main role="main">
+    <section class="hero">
+      <div class="container">
+        <h1>${seo_metadata.title}</h1>
+        <p>${product_analysis.summary}</p>
+        <a class="btn-primary" href="${productUrl}" target="_blank" rel="noopener noreferrer nofollow">Check Price & Availability</a>
+        <div class="rating">
+          <span class="stars">★★★★☆</span>
+          <span>Based on ${reviewCount} reviews</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="features">
+      <div class="container">
+        <h2>Why ${productName} Stands Out</h2>
+        <div class="features-grid">${featureCards}</div>
+      </div>
+    </section>
+
+    <div class="container pros-cons">
+      <div class="pros">
+        <h3 class="pro-con-title" style="color:#10b981">What We Liked</h3>
+        <ul>${prosList}</ul>
+      </div>
+      <div class="cons">
+        <h3 class="pro-con-title" style="color:#ef4444">What Could Be Better</h3>
+        <ul>${consList}</ul>
+      </div>
+    </div>
+    
+    <div class="container">
+      <div class="verdict">
+        <h2>The Final Verdict</h2>
+        <p>${product_analysis.verdict}</p>
+      </div>
+    </div>
+
+    <section class="faq">
+      <div class="container">
+        <h2>Frequently Asked Questions</h2>
+        <details open>
+          <summary>Is this product beginner-friendly?</summary>
+          <div style="padding-top:10px">Yes, ${productName} features a user-friendly interface and a clear instruction manual, making it a perfect choice for both beginners and professionals.</div>
+        </details>
+        <details>
+          <summary>Is there a money-back guarantee?</summary>
+          <div style="padding-top:10px">Absolutely, the product comes with a 30-day money-back guarantee, allowing you to try it risk-free.</div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    © ${currentYear} ${brandName} — All Rights Reserved
+  </footer>
+
+</body>
+</html>
+`;
+};
+
+
 // Mock function to generate a fake but detailed product analysis result
 const generateMockAnalysisResult = (productName: string, productUrl: string): AnalysisResult => {
     const score = Math.floor(Math.random() * 31) + 70; // 70-100
     const currentYear = new Date().getFullYear();
-    return {
+
+    const analysisResult: AnalysisResult = {
         product_analysis: {
             category: 'Electronics',
             target_audience: ['Tech Enthusiasts', 'Professionals', 'Gadget Lovers'],
             key_features: [
-                `Advanced AI-powered features for ${productName}`,
-                'Sleek, modern design',
-                'Long-lasting battery life',
-                'Seamless integration with other devices',
+                `Advanced AI Co-processor for ${productName}`,
+                'Titanium Alloy Unibody Design',
+                'Dynamic 120Hz Pro-Motion Display',
+                'All-Day Battery with Rapid Charge',
             ],
             pros: [
-                'Exceptional performance and speed.',
-                'Intuitive and user-friendly interface.',
-                'High-quality build materials.',
+                'Exceptional performance that handles any task with ease.',
+                'Stunningly intuitive user interface that feels fluid.',
+                'Premium build quality that feels durable and looks great.',
+                'Excellent camera system for professional-grade photos.'
             ],
             cons: [
-                'Premium price point.',
-                'Limited color options available at launch.',
+                'Positioned at a premium price point.',
+                'Proprietary charging port can be inconvenient.',
+                'Lacks expandable storage options.',
             ],
-            summary: `The ${productName} is a top-tier device in the electronics category, offering a powerful combination of performance, design, and intelligent features. It's designed for users who demand the best and are willing to invest in quality.`,
-            verdict: `After extensive analysis, our AI concludes that the ${productName} is a fantastic choice for its target audience. While the price is high, the feature set and build quality justify the investment, making it a highly recommended product.`,
+            summary: `The ${productName} redefines the premium electronics market, merging cutting-edge performance with a sophisticated design. It's engineered for users who prioritize speed, quality, and a seamless user experience in their tech.`,
+            verdict: `After a comprehensive analysis, our Mastermind AI concludes that the ${productName} is a top-tier contender and a worthwhile investment for those seeking unparalleled performance. While the price is high, the device delivers on its promises, offering a robust feature set and superior build quality that justifies the cost for serious users.`,
             overall_score: score,
         },
         competitor_analysis: {
             top_competitors: [
-                { url: 'https://competitor-a.com', title: `${productName}'s Main Rival`, strengths: ['Lower price', 'Established brand recognition'] },
-                { url: 'https://competitor-b.com', title: `Alternative for ${productName}`, strengths: ['Better ecosystem integration', 'More accessory options'] },
+                { url: 'https://competitor-a.com', title: `Top Rival for ${productName}`, strengths: ['Lower price point', 'Established brand loyalty'] },
+                { url: 'https://competitor-b.com', title: `Alternative to ${productName}`, strengths: ['Better ecosystem integration', 'More accessory options available'] },
             ],
-            strategy_summary: `To effectively market the ${productName}, focus on its superior performance and unique AI features that competitors lack. Highlight the premium build quality in marketing materials.`,
-            identified_keywords: [`${productName} review`, `best new tech`, `buy ${productName}`, `smart gadgets ${currentYear}`],
+            strategy_summary: `To effectively market ${productName}, the focus should be on its exclusive AI-driven features and superior build materials, which competitors lack. Highlighting the professional-grade camera in marketing campaigns will attract the creator audience.`,
+            identified_keywords: [`${productName} review`, `best premium gadgets`, `buy ${productName}`, `smart devices ${currentYear}`],
+            persuasion_techniques: ['Scarcity (Limited edition color)', 'Social Proof (Used by industry professionals)', 'Authority (Award-winning design)'],
+            offer_details: 'Standard offer includes a 1-year warranty. Some retailers offer bundles with accessories for a limited time.'
         },
         seo_metadata: {
-            title: `${productName} Review ${currentYear}: Is It Worth the Hype?`,
-            meta_description: `Our in-depth, AI-powered review of the new ${productName}. We cover performance, features, pros, cons, and tell you if this is the right gadget for you.`,
-            meta_keywords: [productName, 'review', 'tech', 'gadgets', 'electronics'],
+            title: `${productName} Review ${currentYear}: The AI-Powered Gadget You Need?`,
+            meta_description: `Our in-depth, AI-powered review of the new ${productName}. We analyze performance, features, build quality, and value to tell you if this is the right device for you in ${currentYear}.`,
+            meta_keywords: [productName, 'review', 'tech', 'smart gadgets', 'electronics'],
+            lsi_keywords: [`${productName} vs competitor`, `is ${productName} worth it`, `${productName} battery life`, `${productName} camera test`],
+            schema_analysis: 'Utilizes advanced Product, FAQ, and Review schemas. Opportunity to add VideoObject schema for video reviews.',
             seo_score: Math.floor(Math.random() * 11) + 85, // 85-95
         },
         data_quality_metrics: {
@@ -57,73 +231,24 @@ const generateMockAnalysisResult = (productName: string, productUrl: string): An
             anomaly_score: Math.random() * 0.1,
         },
         final_output: {
-            html_content: `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${productName} Review</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <style> body { font-family: 'Inter', sans-serif; } </style>
-</head>
-<body class="bg-gray-100 text-gray-800">
-    <div class="container mx-auto p-8">
-        <header class="text-center mb-12">
-            <h1 class="text-5xl font-black text-gray-900">${productName}</h1>
-            <p class="text-xl text-indigo-600 font-semibold mt-2">The Ultimate AI-Powered Review</p>
-        </header>
-        <main>
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div class="lg:col-span-2 bg-white p-8 rounded-lg shadow-lg">
-                    <h2 class="text-3xl font-bold mb-4">Our Verdict</h2>
-                    <p class="text-lg mb-6">${`After extensive analysis, our AI concludes that the ${productName} is a fantastic choice for its target audience. While the price is high, the feature set and build quality justify the investment, making it a highly recommended product.`}</p>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="bg-green-50 p-6 rounded-lg border-l-4 border-green-500">
-                            <h3 class="text-xl font-semibold text-green-800 mb-2">Pros</h3>
-                            <ul class="list-disc list-inside space-y-1 text-gray-700">
-                                <li>Exceptional performance and speed.</li>
-                                <li>Intuitive and user-friendly interface.</li>
-                                <li>High-quality build materials.</li>
-                            </ul>
-                        </div>
-                        <div class="bg-red-50 p-6 rounded-lg border-l-4 border-red-500">
-                            <h3 class="text-xl font-semibold text-red-800 mb-2">Cons</h3>
-                            <ul class="list-disc list-inside space-y-1 text-gray-700">
-                                <li>Premium price point.</li>
-                                <li>Limited color options available at launch.</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-                <aside class="bg-white p-8 rounded-lg shadow-lg text-center flex flex-col justify-between">
-                    <div>
-                        <h3 class="text-2xl font-bold">Overall Score</h3>
-                        <div class="my-4 text-7xl font-black text-indigo-600">${score}</div>
-                        <p class="text-gray-500">Based on our comprehensive AI analysis of over 100 data points.</p>
-                    </div>
-                    <a href="${productUrl}" target="_blank" rel="noopener noreferrer" class="mt-6 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-4 rounded-lg transition-transform transform hover:scale-105">
-                        Check Price & Buy Now
-                    </a>
-                </aside>
-            </div>
-        </main>
-    </div>
-</body>
-</html>`
+            html_content: '' // This will be populated below
         },
         distribution_assets: {
             social_media: {
-                twitter: `Just checked out the new ${productName}! 🚀 Our AI analysis gives it a score of ${score}/100. Is it the real deal? Read our full review to find out! #tech #review #${productName.replace(/\s+/g, '')}`,
-                facebook: `Thinking about buying the new ${productName}? We put it through its paces with our advanced AI analysis. The results are in, and it scored an impressive ${score} out of 100! Read our detailed breakdown of pros, cons, and performance before you buy. Link in bio!`,
+                twitter: `Just analyzed the new ${productName} with our Mastermind AI. Score: ${score}/100! The AI co-processor is a game-changer. 🚀 Full breakdown on our site. #tech #review #${productName.replace(/\s+/g, '')}`,
+                facebook: `Is the new ${productName} worth the hype? Our advanced AI analysis is complete, and the results are compelling. With a score of ${score}/100, it's a major contender. Read our full review to see if its premium features justify the price tag.`,
             },
             email: {
-                subject: `Is the ${productName} Worth Your Money? Our AI Verdict is In!`,
-                body: `Hi [Name],\n\nThe most anticipated gadget of the year, the ${productName}, is finally here, and our AI Mastermind has completed its full analysis. It scored an incredible ${score}/100!\n\nWe've broken down everything you need to know, from its key features to how it stacks up against the competition.\n\nRead our full, unbiased review to see if it's the right choice for you.\n\nBest,\nThe Yclep Team`,
+                subject: `Our AI Verdict on the ${productName} is In!`,
+                body: `Hi [Name],\n\nThe ${productName} has been put through the wringer by our Mastermind AI, and it scored an impressive ${score}/100.\n\nIs it the right choice for you? We've analyzed its performance, camera, and unique AI features against its top competitors.\n\nGet the full data-driven review before you decide.\n\nBest,\nThe Yclep Team`,
             },
         },
     };
+    
+    // Generate the final HTML using the new template and the generated data
+    analysisResult.final_output.html_content = generateLandingPageHtml(productName, productUrl, analysisResult);
+    
+    return analysisResult;
 };
 
 
@@ -149,7 +274,8 @@ export const runComprehensiveAnalysis = async (
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'A simulation error occurred';
         console.error("[Mastermind] Mock analysis failed:", error);
-        ANALYSIS_STAGES.forEach(stageInfo => onProgress(stageInfo.agent, 'failed', errorMessage));
+        // Cast is necessary because forEach expects a specific type for its callback parameters.
+        (ANALYSIS_STAGES as { agent: AgentName }[]).forEach(stageInfo => onProgress(stageInfo.agent, 'failed', errorMessage));
         throw error;
     }
 };
@@ -165,7 +291,7 @@ export const enhanceHtmlContent = async (
     console.log(`[Enhancement Agent] MOCK enhancing ${productName} with feedback: "${feedback}"`);
     const enhancementNotice = `
 <!-- AI ENHANCEMENT APPLIED -->
-<div style="position: fixed; bottom: 10px; left: 10px; background-color: #dbeafe; color: #1e3a8a; padding: 12px; border-radius: 8px; border: 1px solid #93c5fd; font-family: sans-serif; z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+<div style="position: fixed; bottom: 10px; left: 10px; background-color: #dbeafe; color: #1e3a8a; padding: 12px; border-radius: 8px; border: 1px solid #93c5fd; font-family: sans-serif; z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: left; direction: ltr;">
   <strong>Agent Note:</strong> Enhancement based on feedback "${feedback}" has been applied.
 </div>
 `;
@@ -182,10 +308,10 @@ export const generateImprovementSuggestions = async (
     await sleep(1200); // Simulate processing time
     console.log(`[Improvement Agent] MOCK generating suggestions for ${productName}`);
     return [
-        `Add a "Customer Testimonials" section to build social proof.`,
-        `Create a video review demonstrating the key features of the ${productName}.`,
-        `Optimize the main hero image with a higher-resolution photo.`,
-        `Incorporate a comparison table against its top 2 competitors.`,
+        `Add a "Customer Testimonials" video section to build social proof.`,
+        `Create a detailed comparison table against the top two competitors.`,
+        `Write a blog post on "5 Ways to Maximize Your ${productName}".`,
+        `Target the LSI keyword "${productName} battery life tips" with a new content block.`,
     ].sort(() => 0.5 - Math.random()); // Randomize order for variety
 };
 
@@ -193,11 +319,11 @@ export const runTrendSpottingAgent = async (): Promise<string[]> => {
     await sleep(1000);
     console.log('[Content Strategist] MOCK searching for trends...');
     return [
-        "The Ultimate Guide to Portable Projectors for Movie Nights",
-        `A Deep Dive into the Latest Noise-Cancelling Headphones of ${new Date().getFullYear()}`,
-        "Are Smart Rings the Future of Wearable Tech?",
-        "Comparing the Top 3 Budget-Friendly Drones for Beginners",
-        "The Rise of AI-Powered Personal Assistants: What You Need to Know",
+        "The Ultimate Guide to the Best Portable Projectors for Movie Nights",
+        `An In-Depth Analysis of the Latest Noise-Cancelling Headphones for ${new Date().getFullYear()}`,
+        "Are Smart Rings the Future of Wearable Technology?",
+        "A Comparison of the Top 3 Budget Drones for Beginners",
+        "The Rise of AI Personal Assistants: What You Need to Know",
     ];
 };
 
@@ -205,19 +331,19 @@ const generateMockArticleHtml = (topic: string): string => {
     return `
 <article class="prose lg:prose-xl mx-auto">
     <h2>Introduction to ${topic}</h2>
-    <p>In the world of tech, the topic of <strong>${topic}</strong> has become increasingly prevalent. This article will explore the various facets of this trend, offering insights and analysis from our expert AI agents.</p>
-    <p>Our analysis indicates a significant shift in consumer interest towards this area. We've processed thousands of data points to bring you a clear, concise overview of what matters most.</p>
+    <p>In the world of technology, the topic of <strong>${topic}</strong> has become increasingly prevalent. This article will explore the various facets of this trend, offering insights and analysis from our expert AI agents.</p>
+    <p>Our analysis indicates a significant shift in consumer interest toward this area. We've processed thousands of data points to bring you a clear, concise overview of what matters most.</p>
     <h3>Key Considerations</h3>
-    <p>When evaluating products or trends in this space, our agents focus on several key metrics. Here are the most important ones to consider:</p>
+    <p>When evaluating products or trends in this space, our agents focus on several key metrics. Here are the top ones to consider:</p>
     <ul>
-        <li>Factor One: Performance and Real-World Speed</li>
-        <li>Factor Two: Cost-Effectiveness and Long-Term Value</li>
-        <li>Factor Three: User Experience and Overall Design</li>
+        <li>Factor One: Performance and speed in real-world usage</li>
+        <li>Factor Two: Cost-effectiveness and long-term value</li>
+        <li>Factor Three: User experience and overall design</li>
     </ul>
-    <p>Ultimately, the decision rests on individual needs and preferences. However, by understanding the core components of ${topic}, consumers can make a more informed choice.</p>
+    <p>Ultimately, the decision comes down to individual needs and preferences. However, by understanding the core components of ${topic}, consumers can make a more informed choice.</p>
     <blockquote>"The future is already here – it's just not evenly distributed." This quote perfectly encapsulates the current state of ${topic}.</blockquote>
-    <h3>Our Conclusion</h3>
-    <p>In conclusion, ${topic} represents a significant shift in the market. Its impact will likely be felt for years to come. As the technology matures, we can expect even more innovation in this exciting space. Stay tuned for our deep-dive reviews on specific products in this category.</p>
+    <h3>Conclusion</h3>
+    <p>In conclusion, ${topic} represents a major shift in the market. Its impact is likely to reverberate for years to come. As the technology matures, we can expect even more innovation in this exciting space. Stay tuned for our in-depth reviews on specific products in this category.</p>
 </article>
     `;
 };
@@ -239,9 +365,9 @@ export const generateArticleImprovementSuggestions = async (
     await sleep(1000);
     console.log(`[Improvement Agent] MOCK generating article suggestions for "${articleAnalysis.title}"`);
     return [
-        `Enhance SEO by adding a section on "Frequently Asked Questions" about the topic.`,
+        `Improve SEO by adding an "FAQ" section about the topic.`,
         `Embed a relevant YouTube video to increase visitor engagement and time-on-page.`,
-        `Improve readability by using more subheadings and shorter paragraphs.`,
+        `Enhance readability by using more subheadings and shorter paragraphs.`,
     ];
 };
 
@@ -251,7 +377,7 @@ export const enhanceArticleContent = async (
 ): Promise<ArticleAnalysisResult> => {
     await sleep(1500);
     console.log(`[Enhancement Agent] MOCK enhancing article "${currentAnalysis.title}" with feedback.`);
-    const enhancementNotice = `<h3>Editor's Note: Enhancement Applied</h3><p><em>Based on user feedback ("${feedback}"), this section has been updated by our AI agent to provide more clarity.</em></p><hr>`;
+    const enhancementNotice = `<div><h3>Editor's Note: Enhancement Applied</h3><p><em>Based on user feedback ("${feedback}"), this section has been updated by our AI agent for additional clarity.</em></p><hr></div>`;
     return {
         ...currentAnalysis,
         html_content: `${enhancementNotice}${currentAnalysis.html_content}`,
