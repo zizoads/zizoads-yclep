@@ -1,5 +1,5 @@
-// FIX: Changed to a namespace import (`import * as React`) to resolve type resolution issues with the class component.
-import * as React from 'react';
+// FIX: Reverted to a default import for React to resolve issues with class component property inheritance (e.g., `this.props`, `this.setState`).
+import React from 'react';
 
 interface Props {
   children: React.ReactNode;
